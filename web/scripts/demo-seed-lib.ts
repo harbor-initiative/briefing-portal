@@ -16,7 +16,11 @@ import {
   extractBlocks,
   validateSemanticDocument,
 } from "../lib/content-contract";
-import { DEMO_COLLECTION, type DemoItem } from "./demo-content";
+import {
+  DEMO_COLLECTION,
+  type DemoCollection,
+  type DemoItem,
+} from "./demo-content";
 
 export const DEFAULT_STORAGE_ROOT = "./.data/content";
 export const DEMO_LOCK_KEY = 7_642_071_500_103;
@@ -40,7 +44,19 @@ export type PreparedItem = DemoItem & {
 export type SeedCatalogueOptions = {
   /** Collection visibility. The local demo keeps its existing private value. */
   collectionVisibility?: "private" | "members";
+  /** Legacy collection id; applies only to the default single collection. */
   collectionId?: string;
+  /** Collections to seed. Omit to keep the legacy private demo library. */
+  collections?: readonly DemoCollection[];
+  /**
+   * Delete demo-owned items that are no longer in the supplied item list.
+   *
+   * Runs inside the seed transaction after every current item and collection is
+   * written, so a failed seed rolls back with the old content still intact.
+   * Only rows marked `provenance.demo = true` are eligible; user-created items
+   * are never touched. Off by default.
+   */
+  pruneDemoItems?: boolean;
 };
 
 /** Stable UUID for a labelled demo entity. */
@@ -198,12 +214,18 @@ async function query<T extends QueryResultRow>(
 }
 
 /**
- * Upsert the demo items and the demo collection, appending a changeset only
+ * Upsert the demo items and their collections, appending a changeset only
  * when the item's immutable payload has no changeset row yet.
  *
  * The caller supplies a migrator connection; this function switches to
  * `ingest_runtime` and holds a transaction-scoped advisory lock so concurrent
  * runs cannot interleave.
+ *
+ * With `pruneDemoItems`, the same transaction then deletes demo-owned items
+ * that the current content no longer lists. The delete runs last, so pruning
+ * only happens after every new row is safely written. Dependent rows
+ * (changesets, collection memberships, content tokens, annotations, read
+ * state) go with them through the existing ON DELETE CASCADE constraints.
  */
 export async function seedCatalogue(
   ownerId: string,
@@ -212,6 +234,7 @@ export async function seedCatalogue(
   options: SeedCatalogueOptions = {},
 ): Promise<void> {
   const collectionVisibility = options.collectionVisibility ?? "private";
+  const pruneDemoItems = options.pruneDemoItems ?? false;
   const pool = new Pool({
     connectionString,
     max: 1,
@@ -231,7 +254,7 @@ export async function seedCatalogue(
     await client.query("select pg_advisory_xact_lock($1)", [DEMO_LOCK_KEY]);
     await client.query("set local role ingest_runtime");
 
-    const itemIds: string[] = [];
+    const itemIdBySlug = new Map<string, string>();
     for (const item of items) {
       const existing = await query<IdRow>(
         client,
@@ -326,48 +349,88 @@ export async function seedCatalogue(
           where id = $1`,
         [actualItemId, changesetId],
       );
-      itemIds.push(actualItemId);
+      itemIdBySlug.set(item.slug, actualItemId);
     }
 
-    const collectionId = options.collectionId ?? demoUuid("collection:demo-library");
-    await client.query(
-      `insert into public.collections
-         (id, owner_id, name, description, visibility, query)
-       values ($1,$2,$3,$4,$5,$6::jsonb)
-       on conflict (id) do update set
-         owner_id = excluded.owner_id,
-         name = excluded.name,
-         description = excluded.description,
-         visibility = excluded.visibility,
-         query = excluded.query,
-         updated_at = now()`,
-      [
-        collectionId,
-        ownerId,
-        DEMO_COLLECTION.name,
-        DEMO_COLLECTION.description,
-        collectionVisibility,
-        JSON.stringify(DEMO_COLLECTION.query),
-      ],
-    );
+    const collections: readonly DemoCollection[] = options.collections ?? [
+      {
+        slug: "demo-library",
+        name: DEMO_COLLECTION.name,
+        description: DEMO_COLLECTION.description,
+        query: DEMO_COLLECTION.query,
+        members: items.map((item) => item.slug),
+      },
+    ];
 
-    for (let index = 0; index < itemIds.length; index += 1) {
+    for (const collection of collections) {
+      // The legacy collectionId option only applies to the implicit default
+      // collection; explicit collections use their stable slug.
+      const collectionId =
+        options.collections === undefined && options.collectionId
+          ? options.collectionId
+          : demoUuid(`collection:${collection.slug}`);
+
       await client.query(
-        `insert into public.collection_items
-           (collection_id, item_id, position, pinned)
-         values ($1,$2,$3,false)
-         on conflict (collection_id, item_id) do update set
-           position = excluded.position,
-           pinned = false`,
-        [collectionId, itemIds[index], index],
+        `insert into public.collections
+           (id, owner_id, name, description, visibility, query)
+         values ($1,$2,$3,$4,$5,$6::jsonb)
+         on conflict (id) do update set
+           owner_id = excluded.owner_id,
+           name = excluded.name,
+           description = excluded.description,
+           visibility = excluded.visibility,
+           query = excluded.query,
+           updated_at = now()`,
+        [
+          collectionId,
+          ownerId,
+          collection.name,
+          collection.description,
+          collectionVisibility,
+          JSON.stringify(collection.query),
+        ],
+      );
+
+      const memberIds: string[] = [];
+      for (let index = 0; index < collection.members.length; index += 1) {
+        const slug = collection.members[index];
+        const itemId = itemIdBySlug.get(slug);
+        if (!itemId) {
+          throw new Error(
+            `Demo collection "${collection.slug}" references unknown item "${slug}".`,
+          );
+        }
+        await client.query(
+          `insert into public.collection_items
+             (collection_id, item_id, position, pinned)
+           values ($1,$2,$3,false)
+           on conflict (collection_id, item_id) do update set
+             position = excluded.position,
+             pinned = false`,
+          [collectionId, itemId, index],
+        );
+        memberIds.push(itemId);
+      }
+      await client.query(
+        `delete from public.collection_items
+          where collection_id = $1
+            and not (item_id = any($2::uuid[]))`,
+        [collectionId, memberIds],
       );
     }
-    await client.query(
-      `delete from public.collection_items
-        where collection_id = $1
-          and not (item_id = any($2::uuid[]))`,
-      [collectionId, itemIds],
-    );
+
+    if (pruneDemoItems) {
+      // Every current item and collection is written by now, and the delete
+      // shares their transaction: a later failure rolls it back too. Only
+      // demo-owned rows are candidates, so user-created items survive.
+      const currentItemIds = [...itemIdBySlug.values()];
+      await client.query(
+        `delete from public.items
+          where provenance->>'demo' = 'true'
+            and not (id = any($1::uuid[]))`,
+        [currentItemIds],
+      );
+    }
 
     await client.query("commit");
   } catch (error) {

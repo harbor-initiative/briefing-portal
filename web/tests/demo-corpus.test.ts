@@ -3,7 +3,12 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { DEMO_ITEMS } from "../scripts/demo-content";
+import { CONTENT_TYPES } from "../lib/content-contract";
+import {
+  DEMO_COLLECTIONS,
+  DEMO_HTML_EFFECTIVENESS_COLLECTION,
+  DEMO_ITEMS,
+} from "../scripts/demo-content";
 import { DEMO_CORPUS } from "../scripts/demo-corpus";
 import { demoChangesetDigest, type DbFile } from "../scripts/demo-seed-lib";
 
@@ -15,43 +20,149 @@ const CORPUS_DIR = path.resolve(
 );
 const PUBLIC_DIR = path.resolve(CORPUS_DIR, "../..", "public");
 
+const SOURCE_COMMIT = "1787245d94aa680edf18b52027e3f859032776ba";
+
+const NUMBERED_SOURCES = [
+  "01-exploration-code-approaches.html",
+  "02-exploration-visual-designs.html",
+  "03-code-review-pr.html",
+  "04-code-understanding.html",
+  "05-design-system.html",
+  "06-component-variants.html",
+  "07-prototype-animation.html",
+  "08-prototype-interaction.html",
+  "09-slide-deck.html",
+  "10-svg-illustrations.html",
+  "11-status-report.html",
+  "12-incident-report.html",
+  "13-flowchart-diagram.html",
+  "14-research-feature-explainer.html",
+  "15-research-concept-explainer.html",
+  "16-implementation-plan.html",
+  "17-pr-writeup.html",
+  "18-editor-triage-board.html",
+  "19-editor-feature-flags.html",
+  "20-editor-prompt-tuner.html",
+];
+
+const UNKNOWN_SOURCES = [
+  "01-blindspot-pass.html",
+  "02-color-grading-explainer.html",
+  "03-design-directions.html",
+  "04-toolbar-mock.html",
+  "05-churn-brainstorm.html",
+  "06-interview.html",
+  "07-reference-port.html",
+  "08-implementation-plan.html",
+  "09-implementation-notes.html",
+  "10-pitch-doc.html",
+  "11-change-quiz.html",
+].map((name) => `unknowns/${name}`);
+
+const EXPECTED_SOURCES = [...NUMBERED_SOURCES, ...UNKNOWN_SOURCES];
+
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
+const DISPLAY_URL = "https://brief.harborgovcon.com";
+
 const bySlug = new Map(DEMO_CORPUS.map((item) => [item.slug, item]));
-const incident = bySlug.get("html-effectiveness-incident-report")!;
-const explainer = bySlug.get("html-effectiveness-consistent-hashing")!;
-const incidentBody = incident.files[0].body;
-const explainerBody = explainer.files[0].body;
+const bodies = DEMO_CORPUS.map((item) => ({
+  slug: item.slug,
+  body: item.files[0].body,
+}));
 
 describe("html-effectiveness demo corpus", () => {
-  it("has exactly the two adapted pages with the expected kinds", () => {
-    expect(DEMO_CORPUS).toHaveLength(2);
-    expect(incident.contentKind).toBe("legacy");
-    expect(incident.interactive).toBe(false);
-    expect(explainer.contentKind).toBe("interactive");
-    expect(explainer.interactive).toBe(true);
-    expect(DEMO_ITEMS).toHaveLength(8);
-    expect(DEMO_ITEMS.filter((item) => bySlug.has(item.slug))).toHaveLength(2);
+  it("seeds all 31 source pages as items", () => {
+    expect(DEMO_CORPUS).toHaveLength(31);
+    expect(new Set(DEMO_CORPUS.map((item) => item.slug)).size).toBe(31);
+    expect(
+      DEMO_CORPUS.map((item) => item.provenance?.originalPath),
+    ).toEqual(EXPECTED_SOURCES);
+    expect(DEMO_ITEMS.filter((item) => bySlug.has(item.slug))).toHaveLength(31);
+    expect(DEMO_ITEMS.length).toBe(37);
+  });
+
+  it("derives every slug from the source stem with unknowns namespaced", () => {
+    for (const item of DEMO_CORPUS) {
+      const original = String(item.provenance?.originalPath);
+      const stem = path.basename(original, ".html");
+      const expected = original.startsWith("unknowns/")
+        ? `html-effectiveness-unknown-${stem}`
+        : `html-effectiveness-${stem}`;
+      expect(item.slug).toBe(expected);
+      expect(item.slug).toMatch(/^html-effectiveness-(unknown-)?[a-z0-9-]+$/);
+    }
+  });
+
+  it("classifies 25 script-bearing pages as interactive and 6 as static", () => {
+    const interactive = DEMO_CORPUS.filter((item) => item.interactive);
+    const staticItems = DEMO_CORPUS.filter((item) => !item.interactive);
+    expect(interactive).toHaveLength(25);
+    expect(staticItems).toHaveLength(6);
+
+    for (const { slug, body } of bodies) {
+      const item = bySlug.get(slug)!;
+      const hasScript = /<script[\s>]/i.test(body);
+      expect(item.interactive).toBe(hasScript);
+      expect(item.contentKind).toBe(hasScript ? "interactive" : "legacy");
+      expect(item.tags).toContain(item.contentKind);
+      expect(CONTENT_TYPES).toContain(item.type);
+    }
+
+    for (const { body } of bodies) {
+      if (/<script[\s>]/i.test(body)) continue;
+      expect(body).not.toMatch(/<form[\s>]/i);
+    }
   });
 
   it("keeps every corpus body free of external http(s) requests", () => {
-    for (const item of DEMO_CORPUS) {
-      for (const file of item.files) {
-        expect(file.body).not.toMatch(/https?:\/\//i);
+    const allowedUrls = new Set([SVG_NAMESPACE, DISPLAY_URL]);
+    for (const { slug, body } of bodies) {
+      for (const match of body.matchAll(/https?:\/\/[^"' )<]+/g)) {
+        expect(allowedUrls.has(match[0]), `${slug}: ${match[0]}`).toBe(true);
       }
+
+      expect(body, slug).not.toMatch(
+        /\b(?:src|href|action|srcset)\s*=\s*["'](?:https?:)?\/\//i,
+      );
+      expect(body, slug).not.toMatch(/url\(\s*["']?(?:https?:)?\/\//i);
+      expect(body, slug).not.toMatch(
+        /@import\s+(?:url\()?["']?(?:https?:)?\/\//i,
+      );
     }
   });
 
-  it("keeps its files in the tracked corpus rather than web/public", () => {
-    expect(CORPUS_DIR.startsWith(PUBLIC_DIR + path.sep)).toBe(false);
-    for (const name of [
-      "12-incident-report.html",
-      "15-research-concept-explainer.html",
-      "ATTRIBUTION.md",
-      "LICENSE",
-    ]) {
+  it("preserves the original filenames, license and attribution", () => {
+    for (const source of EXPECTED_SOURCES) {
+      expect(existsSync(path.join(CORPUS_DIR, source))).toBe(true);
+    }
+    for (const name of ["ATTRIBUTION.md", "LICENSE", "index.html"]) {
       expect(existsSync(path.join(CORPUS_DIR, name))).toBe(true);
     }
+    expect(existsSync(path.join(CORPUS_DIR, "unknowns", "index.html"))).toBe(
+      true,
+    );
+    expect(existsSync(path.join(CORPUS_DIR, "README.md"))).toBe(false);
+
     for (const item of DEMO_CORPUS) {
+      expect(item.category).toBe("HTML effectiveness");
       expect(item.entryPath).toBe("index.html");
+      expect(item.mime).toBe("text/html");
+      expect(item.files).toHaveLength(1);
+      expect(item.files[0].path).toBe("index.html");
+      expect(item.files[0].contentType).toBe("text/html");
+      expect(item.provenance?.commit).toBe(SOURCE_COMMIT);
+      expect(item.provenance?.license).toBe("Apache-2.0");
+      expect(item.provenance?.copyright).toBe("Copyright 2026 Anthropic PBC");
+      expect(item.files[0].body.startsWith(
+        "<!-- Copyright 2026 Anthropic PBC · SPDX-License-Identifier: Apache-2.0 -->",
+      )).toBe(true);
+      expect(item.files[0].body).not.toMatch(/acme|claude/i);
+    }
+  });
+
+  it("tracks the corpus outside web/public and keeps bundle paths relative", () => {
+    expect(CORPUS_DIR.startsWith(PUBLIC_DIR + path.sep)).toBe(false);
+    for (const item of DEMO_CORPUS) {
       expect(item.files.some((file) => file.path === item.entryPath)).toBe(true);
       for (const file of item.files) {
         expect(path.isAbsolute(file.path)).toBe(false);
@@ -60,9 +171,61 @@ describe("html-effectiveness demo corpus", () => {
     }
   });
 
-  it("marks only the explainer as script-bearing", () => {
-    expect(incidentBody).not.toMatch(/<script[\s>]/i);
-    expect(explainerBody).toMatch(/<script[\s>]/i);
+  it("copies the index pages but does not seed them as standalone items", () => {
+    const originalPaths = DEMO_CORPUS.map((item) =>
+      String(item.provenance?.originalPath),
+    );
+    expect(originalPaths).not.toContain("index.html");
+    expect(originalPaths).not.toContain("unknowns/index.html");
+    expect(DEMO_CORPUS.map((item) => item.slug)).not.toContain(
+      "html-effectiveness-index",
+    );
+  });
+
+  it("exports an ordered collection descriptor for the seeder", () => {
+    expect(DEMO_HTML_EFFECTIVENESS_COLLECTION.name).toBe("HTML effectiveness");
+    expect(DEMO_HTML_EFFECTIVENESS_COLLECTION.query).toEqual({
+      category: "HTML effectiveness",
+      sort: "title",
+    });
+    expect(DEMO_HTML_EFFECTIVENESS_COLLECTION.members).toEqual(
+      DEMO_CORPUS.map((item) => item.slug),
+    );
+    expect(DEMO_HTML_EFFECTIVENESS_COLLECTION.members).toHaveLength(31);
+  });
+
+  it("exports stable collection descriptors with ordered members", () => {
+    expect(DEMO_COLLECTIONS.map((collection) => collection.slug)).toEqual([
+      "demo-library",
+      "html-effectiveness",
+    ]);
+    expect(
+      new Set(DEMO_COLLECTIONS.map((collection) => collection.slug)).size,
+    ).toBe(DEMO_COLLECTIONS.length);
+
+    const library = DEMO_COLLECTIONS[0]!;
+    const html = DEMO_COLLECTIONS[1]!;
+    expect(library.name).toBe("Demo library");
+    expect(library.members).toEqual(DEMO_ITEMS.map((item) => item.slug));
+    expect(library.members).toHaveLength(37);
+    expect(html.name).toBe("HTML effectiveness");
+    expect(html.members).toEqual(DEMO_CORPUS.map((item) => item.slug));
+    expect(html.members).toHaveLength(31);
+
+    const known = new Set(DEMO_ITEMS.map((item) => item.slug));
+    for (const collection of DEMO_COLLECTIONS) {
+      for (const slug of collection.members) {
+        expect(known.has(slug), `${collection.slug}: ${slug}`).toBe(true);
+      }
+    }
+
+    const synthetic = DEMO_ITEMS.map((item) => item.slug).filter(
+      (slug) => !bySlug.has(slug),
+    );
+    expect(synthetic).toHaveLength(6);
+    for (const slug of synthetic) {
+      expect(html.members).not.toContain(slug);
+    }
   });
 });
 

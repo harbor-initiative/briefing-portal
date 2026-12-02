@@ -416,7 +416,7 @@ export function parseContentTheme(value: string | null | undefined): ContentThem
  * attribute-specific, so they outrank an author `:root` block regardless of
  * document order. This is static CSS and contains no script.
  */
-const THEME_STYLE = `<style id="briefing-theme">html[data-briefing-theme="light"],html[data-briefing-theme="system"]{color-scheme:light;--ivory:#faf9f5;--white:#ffffff;--slate:#141413;--clay:#d97757;--oat:#e3dacc;--olive:#788c5d;--rust:#b04a3f;--sky:#7a9eb8;--gray-100:#f0eee6;--gray-150:#e9e6dc;--gray-300:#d1cfc5;--gray-500:#87867f;--gray-700:#3d3d3a}html[data-briefing-theme="dark"]{color-scheme:dark;--ivory:#1c1b19;--white:#262521;--slate:#f0eee6;--clay:#e08a6a;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}html[data-briefing-theme="light"] body,html[data-briefing-theme="dark"] body,html[data-briefing-theme="system"] body{background-color:var(--ivory);color:var(--slate)}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--ivory:#1c1b19;--white:#262521;--slate:#f0eee6;--clay:#e08a6a;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}}</style>`;
+const THEME_STYLE = `<style id="briefing-theme">html[data-briefing-theme="light"],html[data-briefing-theme="system"]{color-scheme:light;--ivory:#faf9f5;--paper:#ffffff;--white:#ffffff;--slate:#141413;--clay:#0b6b5d;--oat:#e3dacc;--olive:#788c5d;--rust:#b04a3f;--sky:#7a9eb8;--gray-100:#f0eee6;--gray-150:#e9e6dc;--gray-300:#d1cfc5;--gray-500:#87867f;--gray-700:#3d3d3a}html[data-briefing-theme="dark"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}html[data-briefing-theme="light"] body,html[data-briefing-theme="dark"] body,html[data-briefing-theme="system"] body{background-color:var(--ivory);color:var(--slate)}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}}html[data-briefing-theme="light"],html[data-briefing-theme="system"]{--gray-50:#f0eee6;--gray-200:#d1cfc5;--gray-400:#b5b2a9;--gray-600:#6b6963;--gray-800:#3d3d3a;--gray-900:#141413;--g100:#f0eee6;--g200:#d1cfc5;--g300:#d1cfc5;--g500:#87867f;--g700:#3d3d3a;--fg:#141413;--panel:#ffffff;--muted:#87867f;--line:#d1cfc5;--clay-d:#0b6b5d}html[data-briefing-theme="dark"]{--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}}html[data-briefing-theme="dark"] pre,html[data-briefing-theme="dark"] .code{background-color:var(--gray-100)}@media (max-width:700px){html,body,.page,main{max-width:100%;min-width:0}pre,.code{max-width:100%;overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style>`;
 
 /**
  * Apply an allowlisted theme to an HTML document. Must run after sanitization
@@ -459,19 +459,170 @@ export function injectTheme(html: string, theme: ContentTheme): string {
  * only for images). `data-onclick` and friends are inert data attributes and
  * are kept, as are `aria-*` attributes.
  *
- * Inline SVG/MathML inside `text/html` is deliberately not in the allowlist:
- * htmlparser2 does not apply the browser's foreign-content name adjustments,
- * so re-emitting it could change structure. Standalone SVG files use the SVG
- * flavour and keep the whole grammar.
+ * Inline SVG is kept as a deliberately small presentation subset: `svg`, `g`,
+ * `defs`, `title`, `desc`, shapes, paths, text, gradients, patterns, markers,
+ * masks, symbols and `use`, with only the geometry and presentation attributes
+ * the corpus charts need. `href`/`xlink:href` are allowed only as same-document
+ * fragments (`#id`), so `use` and paint-server references cannot fetch an
+ * external resource. `script`, `foreignObject`, `animate`, `set`, `animateMotion`,
+ * `animateTransform`, `discard` and event-handler attributes are dropped, and
+ * the contents of removed active elements are discarded rather than hoisted.
+ * MathML is still not in the allowlist: htmlparser2 does not apply the
+ * browser's foreign-content name adjustments for it.
+ *
+ * htmlparser2 applies the SVG element-name adjustment inside `<svg>` but
+ * lowercases attribute names in `text/html`, so multi-word attributes come back
+ * lowercase (`viewbox`, `markerwidth`, `gradientunits`). That is safe: the
+ * browser's foreign-content adjustment restores the camelCase attribute names.
+ * The allowlist carries both element spellings and both attribute cases so
+ * XML-parsed XHTML documents, which are case-sensitive, keep their names.
  *
  * - `html`: `text/html`; void elements serialise without an XHTML slash.
  * - `xhtml`: parsed in XML mode so namespaces and case survive; void elements
  *   keep the self-closing slash required by `application/xhtml+xml`.
- * - `svg`: `image/svg+xml`; the whole SVG grammar is preserved, while
- *   `script`, `base` and `foreignObject` elements, event-handler attributes and
- *   unsafe URLs are removed.
+ * - `svg`: `image/svg+xml`; the SVG grammar is preserved, while
+ *   `script`, `base`, `foreignObject`, `animate`, `set` and related active
+ *   elements, event-handler attributes, non-fragment `href` values and unsafe
+ *   URLs are removed.
  */
 export type StaticDocumentFlavor = "html" | "xhtml" | "svg";
+
+/**
+ * The static inline-SVG subset. Active elements are intentionally absent:
+ * `script`, `foreignObject`, `animate`, `set` and friends never reach the
+ * element allowlist, and their contents are dropped through `nonTextTags`.
+ */
+const SVG_TAGS = [
+  "svg",
+  "g",
+  "defs",
+  "title",
+  "desc",
+  "path",
+  "rect",
+  "circle",
+  "ellipse",
+  "line",
+  "polyline",
+  "polygon",
+  "text",
+  "tspan",
+  "marker",
+  "pattern",
+  "linearGradient",
+  "radialGradient",
+  "stop",
+  "clipPath",
+  "mask",
+  "symbol",
+  "use",
+];
+
+/**
+ * Both spellings: `text/html` reaches the parser with adjusted camelCase SVG
+ * element names, while the XHTML flavour parses XML case-sensitively. The
+ * lowercase duplicates keep literal lowercase SVG elements safe in XML mode.
+ */
+const SVG_ELEMENT_NAMES = [...new Set(SVG_TAGS.flatMap((tag) => [tag, tag.toLowerCase()]))];
+
+const SVG_ATTRIBUTES = [
+  "viewBox",
+  "xmlns",
+  "xmlns:xlink",
+  "width",
+  "height",
+  "x",
+  "y",
+  "x1",
+  "y1",
+  "x2",
+  "y2",
+  "cx",
+  "cy",
+  "r",
+  "rx",
+  "ry",
+  "d",
+  "points",
+  "transform",
+  "fill",
+  "fill-opacity",
+  "fill-rule",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-miterlimit",
+  "marker-start",
+  "marker-mid",
+  "marker-end",
+  "markerWidth",
+  "markerHeight",
+  "markerUnits",
+  "refX",
+  "refY",
+  "orient",
+  "opacity",
+  "text-anchor",
+  "font-family",
+  "font-size",
+  "font-style",
+  "font-weight",
+  "dominant-baseline",
+  "alignment-baseline",
+  "baseline-shift",
+  "offset",
+  "stop-color",
+  "stop-opacity",
+  "gradientUnits",
+  "gradientTransform",
+  "clipPathUnits",
+  "clip-path",
+  "mask",
+  "maskUnits",
+  "maskContentUnits",
+  "preserveAspectRatio",
+  "href",
+  "xlink:href",
+  "pathLength",
+  "paint-order",
+  "vector-effect",
+  "visibility",
+  "display",
+  "overflow",
+  "id",
+  "class",
+  "style",
+];
+
+const SVG_ALLOWED_ATTRIBUTES = [
+  ...new Set(SVG_ATTRIBUTES.flatMap((name) => [name, name.toLowerCase()])),
+];
+
+const SVG_ELEMENTS = new Set(SVG_ELEMENT_NAMES.map((name) => name.toLowerCase()));
+
+/**
+ * Elements whose contents must disappear with the element. `foreignObject`
+ * can carry HTML or embedded content, and animation elements can reprogram an
+ * otherwise safe attribute, so neither is ever unwrapped in place.
+ */
+const ACTIVE_SVG_TAGS = [
+  "script",
+  "base",
+  "foreignObject",
+  "foreignobject",
+  "animate",
+  "animateMotion",
+  "animatemotion",
+  "animateTransform",
+  "animatetransform",
+  "set",
+  "discard",
+  "handler",
+];
 
 const HTML_TAGS = [
   "html",
@@ -580,6 +731,7 @@ const HTML_TAGS = [
   "option",
   "textarea",
   "noscript",
+  ...SVG_ELEMENT_NAMES,
 ];
 
 const URL_SCHEMES = ["http", "https", "mailto", "tel"];
@@ -606,6 +758,9 @@ const HTML_ATTRIBUTES: sanitizeHtml.IOptions["allowedAttributes"] = {
     "aria-*",
     "data-*",
   ],
+  ...Object.fromEntries(
+    SVG_ELEMENT_NAMES.map((tag): [string, string[]] => [tag, SVG_ALLOWED_ATTRIBUTES]),
+  ),
   html: ["lang", "dir", "xmlns"],
   meta: ["charset", "name", "content", "http-equiv", "media"],
   link: [
@@ -743,11 +898,24 @@ const HTML_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowProtocolRelative: true,
   allowVulnerableTags: true,
   disallowedTagsMode: "discard",
+  // Drop the content of active elements rather than unwrapping it. `script`,
+  // `style`, `textarea`, `option` and `xmp` are sanitize-html's defaults; the
+  // SVG entries close the foreignObject/animation hole in `text/html` mode,
+  // where a disallowed tag is otherwise replaced by its children.
+  nonTextTags: [
+    "script",
+    "style",
+    "textarea",
+    "option",
+    "xmp",
+    ...ACTIVE_SVG_TAGS,
+  ],
   parseStyleAttributes: true,
   // Keep fragments as fragments; the route serves whatever the manifest says
   // is a document, and full documents must keep their head/body markup.
   enforceHtmlBoundary: false,
   exclusiveFilter: dropActiveElement,
+  transformTags: { "*": stripEventHandlerAttributes },
 };
 
 const XHTML_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
@@ -759,9 +927,24 @@ function stripEventHandlerAttributes(
   tagName: string,
   attribs: sanitizeHtml.Attributes,
 ): sanitizeHtml.Tag {
+  // XML documents can namespace-prefix SVG names (`svg:use`); the local name
+  // decides whether a reference must stay inside this document.
+  const localTag = tagName.toLowerCase().replace(/^.*:/, "");
+  const isSvgElement = SVG_ELEMENTS.has(localTag);
   const kept: sanitizeHtml.Attributes = {};
   for (const [name, value] of Object.entries(attribs)) {
-    if (!/^on/i.test(name)) kept[name] = value;
+    if (/^on/i.test(name)) continue;
+    // `use` and paint-server references may only target this document. An
+    // external URL here would fetch another resource or another document's id.
+    const attribute = name.toLowerCase();
+    if (
+      isSvgElement &&
+      (attribute === "href" || attribute === "xlink:href") &&
+      !String(value).trim().startsWith("#")
+    ) {
+      continue;
+    }
+    kept[name] = value;
   }
   return { tagName, attribs: kept };
 }
@@ -776,7 +959,7 @@ const SVG_SANITIZE_OPTIONS: sanitizeHtml.IOptions = {
   allowVulnerableTags: true,
   disallowedTagsMode: "discard",
   exclusiveFilter: (frame) =>
-    frame.tag === "script" || frame.tag === "base" || frame.tag === "foreignObject",
+    ACTIVE_SVG_TAGS.includes(frame.tag.toLowerCase().replace(/^.*:/, "")),
   transformTags: { "*": stripEventHandlerAttributes },
 };
 

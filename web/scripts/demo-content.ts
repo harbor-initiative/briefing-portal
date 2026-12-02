@@ -9,9 +9,9 @@
  *
  * Semantic items are bare `<article>` documents that satisfy the content
  * contract; the inline legacy item is a complete, read-only HTML page with no
- * scripts, forms or external references. Two further items are loaded from the
- * tracked `demo-pages/html-effectiveness` corpus; those adapted pages carry
- * their own attribution and license files.
+ * scripts, forms or external references. The remaining items are loaded from
+ * the tracked `demo-pages/html-effectiveness` corpus (31 adapted pages, each
+ * with its own attribution and license files).
  */
 import type { BlockKind, ContentKind, ContentType } from "../lib/content-contract";
 import { DEMO_CORPUS } from "./demo-corpus";
@@ -43,11 +43,35 @@ export type DemoItem = {
   provenance?: Record<string, unknown>;
 };
 
+/** A demo collection with its stable slug and ordered member slugs. */
+export type DemoCollection = {
+  slug: string;
+  name: string;
+  description: string;
+  query: Record<string, unknown>;
+  members: readonly string[];
+  visibility?: "private" | "members";
+};
+
 export const DEMO_COLLECTION = {
   name: "Demo library",
   description:
     "Synthetic examples that ship with Briefing Portal. No customer or private material.",
   query: {},
+} as const;
+
+/**
+ * The HTML-effectiveness corpus as its own collection. `members` is in source
+ * order (numbered examples first, then `unknowns/`), matching the tracked
+ * browsing indexes. The seeder pins those slugs in that order.
+ */
+export const DEMO_HTML_EFFECTIVENESS_COLLECTION = {
+  slug: "html-effectiveness",
+  name: "HTML effectiveness",
+  description:
+    "Thirty-one self-contained HTML examples adapted from the public Apache-2.0 html-effectiveness corpus.",
+  query: { category: "HTML effectiveness", sort: "title" },
+  members: DEMO_CORPUS.map((item) => item.slug),
 } as const;
 
 const HTML_MIME = "text/html; charset=utf-8";
@@ -575,3 +599,19 @@ const legacyItem: DemoItem = {
 };
 
 export const DEMO_ITEMS: readonly DemoItem[] = [...semanticItems, legacyItem, ...DEMO_CORPUS];
+
+/**
+ * Collections seeded by the public demo, in display order. The demo library
+ * keeps the existing deterministic id for `demo-library`; the HTML
+ * effectiveness collection pins the corpus in source order.
+ */
+export const DEMO_COLLECTIONS: readonly DemoCollection[] = [
+  {
+    slug: "demo-library",
+    name: DEMO_COLLECTION.name,
+    description: DEMO_COLLECTION.description,
+    query: DEMO_COLLECTION.query,
+    members: DEMO_ITEMS.map((item) => item.slug),
+  },
+  DEMO_HTML_EFFECTIVENESS_COLLECTION,
+];
