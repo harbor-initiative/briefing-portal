@@ -243,7 +243,7 @@ Open, or fetch with `curl`:
 | `/collections/<id>` | Each collection opens with its pinned items |
 | `/b/demo-reliability-review` | A synthetic semantic document renders |
 | `/b/demo-legacy-debounce-exploration` | The legacy synthetic page renders |
-| `/b/01-exploration-code-approaches` | An adapted corpus page renders |
+| `/b/html-effectiveness-01-exploration-code-approaches` | An adapted corpus page renders |
 
 Open at least one corpus item's **Original** view. It must load inside the
 sandboxed frame from `CONTENT_ORIGIN`, not from the app host. Switch the reader
@@ -362,10 +362,12 @@ transactional.
    the old database metadata may reference newly overwritten `demo/` objects.
    Rerun the seed, or restore both the demo database and the demo Blob store
    from the matching demo-specific backup. Do not restore only one.
-5. If the marker transaction failed, the old marker remains. Because the marker
-   is written last, a partial run does not look readable as a new instance.
-   Rerun; if the marker still does not match, stop and investigate before
-   serving traffic.
+5. If the marker transaction failed after an earlier stage committed, the
+   database may contain the fixed demo users and/or items without the marker.
+   A rerun is then refused as non-empty. Treat this as a first-seed failure:
+   recreate the dedicated demo database and rerun from an empty migrated
+   database, or restore the matching demo-specific snapshot. Do not point the
+   seeder at a shared database to work around the guard.
 
 ### 4.2 The deployment is bad, but the data is good
 

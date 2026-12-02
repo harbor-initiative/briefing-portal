@@ -314,6 +314,55 @@ describe("injectTheme", () => {
     ).toBe(true);
     expect(headless.endsWith("</style></body></html>")).toBe(true);
   });
+
+  it("ignores decoy document structure in comments, styles, scripts and textareas", () => {
+    const hostile =
+      '<!doctype html><!-- <html> --><html lang="en"><head>' +
+      '<style>.x::after{content:"</head><html>"}</style>' +
+      '<script>const decoy = "</head><html><body>";</script>' +
+      "<title>t</title></head><body>" +
+      "<textarea><html><head></head><body></body></html></textarea>" +
+      "<p>real</p></body></html>";
+    const result = injectTheme(hostile, "dark");
+
+    expect(result.match(/<html data-briefing-theme=/gi)).toHaveLength(1);
+    expect(result).toContain('<html data-briefing-theme="dark" lang="en">');
+    expect(result).toContain("<!-- <html> -->");
+    expect(result).toContain('<style>.x::after{content:"</head><html>"}</style>');
+    expect(result).toContain('const decoy = "</head><html><body>";');
+    expect(result).toContain("<textarea><html><head></head><body></body></html></textarea>");
+    expect(result).toContain('<head><style id="briefing-theme">');
+    expect(result.match(/id="briefing-theme"/g)).toHaveLength(1);
+    expect(result.indexOf('<style id="briefing-theme">')).toBeLessThan(
+      result.indexOf('<style>.x::after'),
+    );
+  });
+
+  it("inserts the style when the real head is missing", () => {
+    const result = injectTheme(
+      '<html lang="en"><!-- <head></head> --><body><p>x</p></body></html>',
+      "light",
+    );
+    expect(result).toContain('<html data-briefing-theme="light" lang="en">');
+    expect(result).toContain("<!-- <head></head> -->");
+    const styleAt = result.indexOf('<style id="briefing-theme">');
+    expect(styleAt).toBeGreaterThan(result.indexOf("<p>x</p>"));
+    expect(styleAt).toBeLessThan(result.indexOf("</body>"));
+
+    const bare = injectTheme('<html lang="en"><p>x</p></html>', "light");
+    expect(bare.indexOf('<style id="briefing-theme">')).toBeGreaterThan(
+      bare.indexOf('<html data-briefing-theme="light" lang="en">'),
+    );
+    expect(bare.indexOf('<style id="briefing-theme">')).toBeLessThan(bare.indexOf("<p>x</p>"));
+  });
+
+  it("gives system dark native controls a dark color scheme", () => {
+    const result = injectTheme(markup, "system");
+    expect(result).toContain(
+      'html[data-briefing-theme="system"]{color-scheme:dark;--gray-50:#262521',
+    );
+    expect(result.match(/color-scheme:dark/g)).toHaveLength(3);
+  });
 });
 
 describe("root-absolute bundle URL rewrites", () => {

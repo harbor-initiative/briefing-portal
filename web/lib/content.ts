@@ -416,30 +416,174 @@ export function parseContentTheme(value: string | null | undefined): ContentThem
  * attribute-specific, so they outrank an author `:root` block regardless of
  * document order. This is static CSS and contains no script.
  */
-const THEME_STYLE = `<style id="briefing-theme">html[data-briefing-theme="light"],html[data-briefing-theme="system"]{color-scheme:light;--ivory:#faf9f5;--paper:#ffffff;--white:#ffffff;--slate:#141413;--clay:#0b6b5d;--oat:#e3dacc;--olive:#788c5d;--rust:#b04a3f;--sky:#7a9eb8;--gray-100:#f0eee6;--gray-150:#e9e6dc;--gray-300:#d1cfc5;--gray-500:#87867f;--gray-700:#3d3d3a}html[data-briefing-theme="dark"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}html[data-briefing-theme="light"] body,html[data-briefing-theme="dark"] body,html[data-briefing-theme="system"] body{background-color:var(--ivory);color:var(--slate)}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}}html[data-briefing-theme="light"],html[data-briefing-theme="system"]{--gray-50:#f0eee6;--gray-200:#d1cfc5;--gray-400:#b5b2a9;--gray-600:#6b6963;--gray-800:#3d3d3a;--gray-900:#141413;--g100:#f0eee6;--g200:#d1cfc5;--g300:#d1cfc5;--g500:#87867f;--g700:#3d3d3a;--fg:#141413;--panel:#ffffff;--muted:#87867f;--line:#d1cfc5;--clay-d:#0b6b5d}html[data-briefing-theme="dark"]{--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}}html[data-briefing-theme="dark"] pre,html[data-briefing-theme="dark"] .code{background-color:var(--gray-100)}@media (max-width:700px){html,body,.page,main{max-width:100%;min-width:0}pre,.code{max-width:100%;overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style>`;
+const THEME_STYLE = `<style id="briefing-theme">html[data-briefing-theme="light"],html[data-briefing-theme="system"]{color-scheme:light;--ivory:#faf9f5;--paper:#ffffff;--white:#ffffff;--slate:#141413;--clay:#0b6b5d;--oat:#e3dacc;--olive:#788c5d;--rust:#b04a3f;--sky:#7a9eb8;--gray-100:#f0eee6;--gray-150:#e9e6dc;--gray-300:#d1cfc5;--gray-500:#87867f;--gray-700:#3d3d3a}html[data-briefing-theme="dark"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}html[data-briefing-theme="light"] body,html[data-briefing-theme="dark"] body,html[data-briefing-theme="system"] body{background-color:var(--ivory);color:var(--slate)}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--ivory:#1c1b19;--paper:#262521;--white:#262521;--slate:#f0eee6;--clay:#7fe3d2;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}}html[data-briefing-theme="light"],html[data-briefing-theme="system"]{--gray-50:#f0eee6;--gray-200:#d1cfc5;--gray-400:#b5b2a9;--gray-600:#6b6963;--gray-800:#3d3d3a;--gray-900:#141413;--g100:#f0eee6;--g200:#d1cfc5;--g300:#d1cfc5;--g500:#87867f;--g700:#3d3d3a;--fg:#141413;--panel:#ffffff;--muted:#87867f;--line:#d1cfc5;--clay-d:#0b6b5d}html[data-briefing-theme="dark"]{--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--gray-50:#262521;--gray-200:#45423b;--gray-400:#6b6760;--gray-600:#b9b5ab;--gray-800:#f0eee6;--gray-900:#f0eee6;--g100:#262521;--g200:#45423b;--g300:#45423b;--g500:#a3a199;--g700:#d7d3c8;--fg:#f0eee6;--panel:#262521;--muted:#a3a199;--line:#45423b;--clay-d:#7fe3d2}}html[data-briefing-theme="dark"] pre,html[data-briefing-theme="dark"] .code{background-color:var(--gray-100)}@media (max-width:700px){html,body,.page,main{max-width:100%;min-width:0}pre,.code{max-width:100%;overflow-x:auto}table{display:block;max-width:100%;overflow-x:auto}}</style>`;
+
+/** Element contents a browser treats as raw text, not document structure. */
+const RAW_TEXT_ELEMENTS = new Set([
+  "script",
+  "style",
+  "textarea",
+  "title",
+  "xmp",
+  "iframe",
+  "noembed",
+  "noframes",
+  "noscript",
+]);
+
+/** The real document elements `injectTheme` locates. */
+const THEME_DOCUMENT_TAGS = new Set(["html", "head", "body"]);
+
+type DocumentTag = {
+  name: string;
+  closing: boolean;
+  /** Index of the opening `<`. */
+  start: number;
+  /** Index just past the closing `>`. */
+  end: number;
+};
+
+/** Find the end of a tag, ignoring `>` inside quoted attribute values. */
+function skipTag(html: string, from: number): number {
+  let at = from;
+  while (at < html.length) {
+    const ch = html[at];
+    if (ch === '"' || ch === "'") {
+      const close = html.indexOf(ch, at + 1);
+      if (close < 0) return html.length;
+      at = close + 1;
+      continue;
+    }
+    if (ch === ">") return at + 1;
+    at += 1;
+  }
+  return html.length;
+}
+
+/** Skip a raw-text element's contents, honouring the browser's close-tag rule. */
+function skipRawText(html: string, name: string, from: number): number {
+  const close = new RegExp(`<\\/${name}(?=[\\s/>])`, "gi");
+  close.lastIndex = from;
+  const match = close.exec(html);
+  return match ? skipTag(html, match.index + match[0].length) : html.length;
+}
+
+/**
+ * Scan the real document structure and return matches for `names`. Comments,
+ * CDATA, declarations, processing instructions, template contents and raw-text
+ * element bodies are skipped, because markup there is author text or inert
+ * content rather than a start tag the HTML parser will honour. This keeps the
+ * theme out of `<script>` strings, comments and `<textarea>` bodies.
+ */
+function scanDocumentTags(html: string, names: ReadonlySet<string>): DocumentTag[] {
+  const tags: DocumentTag[] = [];
+  let at = 0;
+  let templateDepth = 0;
+
+  while (at < html.length) {
+    const open = html.indexOf("<", at);
+    if (open < 0) break;
+    at = open;
+
+    if (html.startsWith("<!--", at)) {
+      const close = html.indexOf("-->", at + 4);
+      at = close < 0 ? html.length : close + 3;
+      continue;
+    }
+    if (html.startsWith("<![CDATA[", at)) {
+      const close = html.indexOf("]]>", at + 9);
+      at = close < 0 ? html.length : close + 3;
+      continue;
+    }
+
+    const closing = html[at + 1] === "/";
+    const nameStart = closing ? at + 2 : at + 1;
+    const first = html.charAt(nameStart);
+    if (first === "!" || first === "?") {
+      at = skipTag(html, nameStart + 1);
+      continue;
+    }
+    if (!/[a-zA-Z]/.test(first)) {
+      at += 1;
+      continue;
+    }
+
+    let nameEnd = nameStart;
+    while (nameEnd < html.length && /[a-zA-Z0-9:_-]/.test(html[nameEnd])) nameEnd += 1;
+    const name = html.slice(nameStart, nameEnd).toLowerCase();
+    const end = skipTag(html, nameEnd);
+    const selfClosing = html[end - 2] === "/";
+
+    if (name === "plaintext" && !closing) break;
+    if (!closing && !selfClosing && RAW_TEXT_ELEMENTS.has(name)) {
+      at = skipRawText(html, name, end);
+      continue;
+    }
+    if (templateDepth > 0) {
+      if (name === "template") {
+        if (closing) templateDepth -= 1;
+        else if (!selfClosing) templateDepth += 1;
+      }
+      at = end;
+      continue;
+    }
+    if (name === "template" && !closing && !selfClosing) {
+      templateDepth += 1;
+      at = end;
+      continue;
+    }
+    if (names.has(name)) {
+      tags.push({ name, closing, start: at, end });
+      at = end;
+      continue;
+    }
+    at = end;
+  }
+  return tags;
+}
 
 /**
  * Apply an allowlisted theme to an HTML document. Must run after sanitization
  * and base injection: the style is constant trusted markup and the attribute
  * value is a fixed literal, never the request query.
+ *
+ * The attribute and style are inserted at positions in the parsed document, not
+ * at the first textual match, so decoy markup in comments, scripts, styles,
+ * textareas, titles or template contents never receives them.
  */
 export function injectTheme(html: string, theme: ContentTheme): string {
   const resolved = theme === "dark" ? "dark" : theme === "light" ? "light" : "system";
   const attribute = `data-briefing-theme="${escapeAttribute(resolved)}"`;
-  let document = /<html\b/i.test(html)
-    ? html.replace(/<html\b/i, `<html ${attribute}`)
-    : `<html ${attribute}>${html}</html>`;
+  const tags = scanDocumentTags(html, THEME_DOCUMENT_TAGS);
+  const htmlOpen = tags.find((tag) => tag.name === "html" && !tag.closing);
 
-  if (/<\/head>/i.test(document)) {
-    document = document.replace(/<\/head>/i, (match) => `${THEME_STYLE}${match}`);
-  } else if (/<\/body>/i.test(document)) {
-    document = document.replace(/<\/body>/i, (match) => `${THEME_STYLE}${match}`);
-  } else if (/<body\b[^>]*>/i.test(document)) {
-    document = document.replace(/(<body\b[^>]*>)/i, (match) => `${match}${THEME_STYLE}`);
+  let document: string;
+  let adjust: (position: number) => number;
+  if (htmlOpen) {
+    const insertAtHtml = htmlOpen.start + "<html".length;
+    document = `${html.slice(0, insertAtHtml)} ${attribute}${html.slice(insertAtHtml)}`;
+    const shift = attribute.length + 1;
+    adjust = (position) => (position >= insertAtHtml ? position + shift : position);
   } else {
-    document = document.replace(/(<html\b[^>]*>)/i, (match) => `${match}${THEME_STYLE}`);
+    const wrapper = `<html ${attribute}>`;
+    document = `${wrapper}${html}</html>`;
+    adjust = (position) => position + wrapper.length;
   }
-  return document;
+
+  const headOpen = tags.find((tag) => tag.name === "head" && !tag.closing);
+  const headClose = tags.find((tag) => tag.name === "head" && tag.closing);
+  const bodyOpen = tags.find((tag) => tag.name === "body" && !tag.closing);
+  const bodyClose = tags.find((tag) => tag.name === "body" && tag.closing);
+
+  let styleAt: number;
+  if (headOpen) styleAt = headOpen.end;
+  else if (headClose) styleAt = headClose.start;
+  else if (bodyClose) styleAt = bodyClose.start;
+  else if (bodyOpen) styleAt = bodyOpen.end;
+  else styleAt = htmlOpen ? htmlOpen.end : 0;
+
+  const insertAt = adjust(styleAt);
+  return `${document.slice(0, insertAt)}${THEME_STYLE}${document.slice(insertAt)}`;
 }
 
 /**
@@ -463,8 +607,10 @@ export function injectTheme(html: string, theme: ContentTheme): string {
  * `defs`, `title`, `desc`, shapes, paths, text, gradients, patterns, markers,
  * masks, symbols and `use`, with only the geometry and presentation attributes
  * the corpus charts need. `href`/`xlink:href` are allowed only as same-document
- * fragments (`#id`), so `use` and paint-server references cannot fetch an
- * external resource. `script`, `foreignObject`, `animate`, `set`, `animateMotion`,
+ * fragments (`#id`), so `use` cannot reference another document. Other
+ * references are not attribute-filtered: paint-server `url(...)` values and
+ * CSS references are blocked from loading by the content CSP instead.
+ * `script`, `foreignObject`, `animate`, `set`, `animateMotion`,
  * `animateTransform`, `discard` and event-handler attributes are dropped, and
  * the contents of removed active elements are discarded rather than hoisted.
  * MathML is still not in the allowlist: htmlparser2 does not apply the
@@ -934,8 +1080,9 @@ function stripEventHandlerAttributes(
   const kept: sanitizeHtml.Attributes = {};
   for (const [name, value] of Object.entries(attribs)) {
     if (/^on/i.test(name)) continue;
-    // `use` and paint-server references may only target this document. An
-    // external URL here would fetch another resource or another document's id.
+    // `use` may only target this document. An external URL here would fetch
+    // another resource or another document's id. Paint-server `url(...)`
+    // values are not filtered here; the content CSP blocks their loads.
     const attribute = name.toLowerCase();
     if (
       isSvgElement &&
