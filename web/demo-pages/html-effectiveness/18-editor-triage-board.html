@@ -289,6 +289,44 @@
   @media (max-width: 920px) {
     .board { grid-template-columns: repeat(2, 1fr); }
   }
+  /* ---------- separator + dark tag surfaces ---------- */
+  .summary .dot { color: var(--gray-500); }
+
+  html[data-briefing-theme="dark"] .tag-bug {
+    background: color-mix(in srgb, var(--rust) 20%, transparent);
+    border-color: color-mix(in srgb, var(--rust) 45%, transparent);
+    color: color-mix(in srgb, var(--rust) 65%, var(--gray-700));
+  }
+  html[data-briefing-theme="dark"] .tag-feat {
+    background: color-mix(in srgb, var(--olive) 20%, transparent);
+    border-color: color-mix(in srgb, var(--olive) 45%, transparent);
+    color: color-mix(in srgb, var(--olive) 65%, var(--gray-700));
+  }
+  html[data-briefing-theme="dark"] .owner.o2,
+  html[data-briefing-theme="dark"] .owner.o3 {
+    background: color-mix(in srgb, var(--clay) 18%, var(--gray-50));
+    color: var(--gray-800);
+  }
+  html[data-briefing-theme="dark"] .filter-active {
+    background: color-mix(in srgb, var(--rust) 18%, transparent);
+    border-color: color-mix(in srgb, var(--rust) 45%, transparent);
+    color: color-mix(in srgb, var(--rust) 65%, var(--gray-700));
+  }
+  html[data-briefing-theme="dark"] .col.dragover {
+    background: color-mix(in srgb, var(--clay) 8%, var(--gray-50));
+  }
+
+  /* ---------- narrow screens ---------- */
+  @media (max-width: 700px) {
+    .wrap { padding: 32px 16px 64px; }
+    .toolbar { flex-wrap: wrap; gap: 10px; }
+    .summary { flex: 1 1 100%; }
+    .spacer { display: none; }
+    button.primary { margin-left: auto; }
+    .board { grid-template-columns: minmax(0, 1fr); }
+    .ticket { min-width: 0; }
+    .ticket-top { flex-wrap: wrap; }
+  }
 </style>
 </head>
 <body>

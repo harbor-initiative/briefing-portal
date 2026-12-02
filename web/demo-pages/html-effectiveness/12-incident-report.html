@@ -393,6 +393,15 @@
   html[data-briefing-theme="dark"] .tldr code {
     background: rgba(240, 238, 230, 0.08);
   }
+  /* ---------- dark code panel ---------- */
+  html[data-briefing-theme="dark"] .code-panel {
+    background: var(--gray-100);
+    color: var(--gray-700);
+  }
+  html[data-briefing-theme="dark"] .code-panel .path { color: var(--gray-500); }
+  html[data-briefing-theme="dark"] .code-panel .diff-line.ctx { color: var(--gray-500); }
+  html[data-briefing-theme="dark"] .code-panel .diff-line.del { color: var(--rust); }
+  html[data-briefing-theme="dark"] .code-panel .diff-line.add { color: var(--olive); }
 </style>
 </head>
 <body>
