@@ -8,10 +8,16 @@ examples:
 - License: Apache-2.0
 - Copyright 2026 Anthropic PBC
 
-The corpus contains all 31 example pages: the 20 numbered pages at the root,
-the 11 `unknowns/` pages, and the two `index.html` browsing pages. Original
-filenames and directory layout are preserved, including each document's SPDX
-and copyright notice on line 1.
+The corpus contains **31 example pages** plus two browsing indexes (33 tracked
+HTML files total):
+
+- the 20 numbered example pages at the corpus root;
+- the 11 example pages under `unknowns/`;
+- `index.html` and `unknowns/index.html`, copied for attribution and source
+  browsing but not seeded as standalone items.
+
+Original filenames and directory layout are preserved, including each
+document's SPDX and copyright notice on line 1.
 
 ## Local adaptations
 

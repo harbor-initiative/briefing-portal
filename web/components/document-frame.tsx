@@ -11,9 +11,11 @@ type Props = {
   initialTheme: ContentTheme;
 };
 
-/** The app root resolves to light or dark once JS runs; keep `system` until then. */
+/** Keep the stored preference; `system` already follows the OS in the frame. */
 function resolveTheme(preference: string | null, resolved: string | null): ContentTheme {
-  if (preference === "light" || preference === "dark") return preference;
+  if (preference === "light" || preference === "dark" || preference === "system") {
+    return preference;
+  }
   if (resolved === "light" || resolved === "dark") return resolved;
   return "system";
 }
