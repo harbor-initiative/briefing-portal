@@ -8,7 +8,7 @@ import styles from "./nav.module.css";
 type Destination = {
   href: string;
   label: string;
-  icon: "library" | "today" | "workbench" | "you" | "admin" | "operations";
+  icon: "library" | "collections" | "today" | "workbench" | "you" | "admin" | "operations";
 };
 
 const PRIMARY: readonly Destination[] = [
@@ -17,6 +17,12 @@ const PRIMARY: readonly Destination[] = [
   { href: "/workbench", label: "Workbench", icon: "workbench" },
   { href: "/you", label: "You", icon: "you" },
 ];
+
+const COLLECTIONS: Destination = {
+  href: "/collections",
+  label: "Collections",
+  icon: "collections",
+};
 
 const OWNER: readonly Destination[] = [
   { href: "/admin", label: "Admin", icon: "admin" },
@@ -63,6 +69,14 @@ function Icon({ name }: { name: Destination["icon"] }) {
       </svg>
     );
   }
+  if (name === "collections") {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+        <path d="m12 4 8 4-8 4-8-4 8-4Z" />
+        <path d="m4 12 8 4 8-4M4 16l8 4 8-4" />
+      </svg>
+    );
+  }
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
       <path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3V4Z" />
@@ -71,13 +85,17 @@ function Icon({ name }: { name: Destination["icon"] }) {
   );
 }
 
-function matches(pathname: string, href: string): boolean {
+function matches(
+  pathname: string,
+  href: string,
+  libraryOwnsCollections = false,
+): boolean {
   if (href === "/") {
     return (
       pathname === "/" ||
       pathname.startsWith("/b/") ||
       pathname === "/search" ||
-      pathname.startsWith("/collections")
+      (libraryOwnsCollections && pathname.startsWith("/collections"))
     );
   }
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -87,7 +105,8 @@ function matches(pathname: string, href: string): boolean {
  * The Workbench link is present only when the instance setting admits this
  * session. Owner routes are never rendered by `PrimaryNav`; they live in
  * `OwnerNav` so a member cannot reach them by tab order either. A read-only
- * public demo renders Library alone.
+ * public demo renders Library in the rail; the mobile bar adds Collections
+ * because the rail is hidden there.
  */
 function destinations(access: WorkbenchAccess, readOnly: boolean): Destination[] {
   if (readOnly) return PRIMARY.filter((destination) => destination.href === "/");
@@ -111,7 +130,7 @@ export function PrimaryNav({
           key={destination.href}
           href={destination.href}
           className={styles.link}
-          aria-current={matches(pathname, destination.href) ? "page" : undefined}
+          aria-current={matches(pathname, destination.href, true) ? "page" : undefined}
         >
           <span className={styles.icon}>
             <Icon name={destination.icon} />
@@ -152,9 +171,12 @@ export function MobileNav({
   readOnly?: boolean;
 }) {
   const pathname = usePathname();
+  const items = readOnly
+    ? [...destinations(workbenchAccess, readOnly), COLLECTIONS]
+    : destinations(workbenchAccess, readOnly);
   return (
     <nav className={styles.bottom} aria-label="Primary">
-      {destinations(workbenchAccess, readOnly).map((destination) => (
+      {items.map((destination) => (
         <Link
           key={destination.href}
           href={destination.href}

@@ -362,6 +362,10 @@
   html[data-briefing-theme="dark"] .v-inset .chip {
     background: var(--gray-100);
   }
+  html[data-briefing-theme="dark"] pre#snippet {
+    background: var(--gray-100);
+    color: var(--gray-700);
+  }
 </style>
 </head>
 <body>
@@ -594,12 +598,25 @@
       r.addEventListener('change', function () { applyBorder(r.value); });
     });
 
+    function showSnippet(card) {
+      var raw = card.getAttribute('data-snippet') || '';
+      snippet.textContent = raw
+        .replace(/PAD/g, pad.value)
+        .replace(/BORDER/g, currentBorder);
+    }
+
     document.querySelectorAll('.card').forEach(function (card) {
-      card.addEventListener('mouseenter', function () {
-        var raw = card.getAttribute('data-snippet') || '';
-        snippet.textContent = raw
-          .replace(/PAD/g, pad.value)
-          .replace(/BORDER/g, currentBorder);
+      card.addEventListener('mouseenter', function () { showSnippet(card); });
+      card.addEventListener('click', function () { showSnippet(card); });
+    });
+
+    document.querySelectorAll('.ghost-btn').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        showSnippet(btn.closest('.card'));
+        var label = btn.textContent;
+        btn.textContent = 'Opened ✓';
+        setTimeout(function () { btn.textContent = label; }, 900);
       });
     });
 

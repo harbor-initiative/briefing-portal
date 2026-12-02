@@ -164,6 +164,28 @@
   .t-small    { font-family: var(--sans);  font-size: 14px; line-height: 1.5;  font-weight: 430; }
   .t-caption  { font-family: var(--sans);  font-size: 12px; line-height: 1.4;  font-weight: 500; color: var(--gray-500); }
 
+  @media (max-width: 640px) {
+    .spacing-ruler {
+      flex-wrap: wrap;
+      gap: 18px 22px;
+      overflow-x: visible;
+    }
+    .type-row {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 6px;
+      padding: 16px 18px;
+    }
+    .type-specimen {
+      white-space: normal;
+      overflow: visible;
+      text-overflow: clip;
+    }
+    .type-meta { text-align: left; }
+    .t-display { font-size: 36px; }
+    .t-h1 { font-size: 28px; }
+  }
+
   /* ---------- Spacing ---------- */
   .spacing-ruler {
     display: flex;
@@ -281,6 +303,14 @@
   .btn-ghost:hover { background: var(--gray-100); }
   .btn-danger    { background: #B04A4A; color: var(--white); }
   .btn-danger:hover { background: #9A3F3F; }
+
+  .demo-echo {
+    flex-basis: 100%;
+    min-height: 16px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--gray-500);
+  }
 
   /* Input */
   .input {
@@ -585,10 +615,11 @@
     <div class="component">
       <div class="component-name">&lt;Button /&gt;</div>
       <div class="component-stage">
-        <button class="btn btn-primary">Create task</button>
-        <button class="btn btn-secondary">Cancel</button>
-        <button class="btn btn-ghost">Skip</button>
-        <button class="btn btn-danger">Delete</button>
+        <button class="btn btn-primary" type="button">Create task</button>
+        <button class="btn btn-secondary" type="button">Cancel</button>
+        <button class="btn btn-ghost" type="button">Skip</button>
+        <button class="btn btn-danger" type="button">Delete</button>
+        <span class="demo-echo" id="buttonEcho" role="status"></span>
       </div>
     </div>
 
@@ -626,5 +657,18 @@
   </section>
 
 </div>
+<script>
+  (function () {
+    var echo = document.getElementById("buttonEcho");
+    var timer = null;
+    document.querySelectorAll("#components .btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        echo.textContent = "Pressed: " + btn.textContent + " (component preview)";
+        if (timer) clearTimeout(timer);
+        timer = setTimeout(function () { echo.textContent = ""; }, 1800);
+      });
+    });
+  })();
+</script>
 </body>
 </html>

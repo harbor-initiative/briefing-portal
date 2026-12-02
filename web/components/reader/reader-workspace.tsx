@@ -28,6 +28,11 @@ import {
 import { BlockPanel, NotesPanel } from "@/components/reader/annotations-panel";
 import { RecentReaderCache } from "@/components/offline-cache";
 import { ReaderContext, type ReaderView } from "@/components/reader/reader-context";
+import {
+  ThemeToggle,
+  readThemePreview,
+  writeThemePreview,
+} from "@/components/theme/theme-toggle";
 import styles from "@/components/reader/reader.module.css";
 import { ReaderProgressLine, useReaderProgress } from "@/components/reader-progress";
 import { ChangesetHistory } from "@/components/reader-session";
@@ -287,7 +292,9 @@ export function ReaderWorkspace({
     base: ReaderView;
     value: ReaderView;
   } | null>(null);
-  const [theme, setTheme] = useState<PreferenceTheme>(preferences.theme);
+  const [theme, setTheme] = useState<PreferenceTheme>(() =>
+    readOnly ? readThemePreview() ?? preferences.theme : preferences.theme,
+  );
   const [scale, setScale] = useState(preferences.readerScale);
   const [showAnchors, setShowAnchors] = useState(true);
   const [headings, setHeadings] = useState<OutlineHeading[]>([]);
@@ -403,6 +410,25 @@ export function ReaderWorkspace({
     media.addEventListener("change", onChange);
     return () => media.removeEventListener("change", onChange);
   }, [theme]);
+
+  // The bar's theme control writes the live attribute. Keep the Appearance
+  // sheet's state aligned with it so both surfaces show the same choice.
+  useEffect(() => {
+    const root = document.documentElement;
+    const read = () => {
+      const value = root.dataset.themePreference;
+      if (value === "light" || value === "dark" || value === "system") {
+        setTheme((current) => (current === value ? current : value));
+      }
+    };
+    read();
+    const observer = new MutationObserver(read);
+    observer.observe(root, {
+      attributes: true,
+      attributeFilter: ["data-theme-preference"],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -596,7 +622,10 @@ export function ReaderWorkspace({
   const changeTheme = (next: PreferenceTheme) => {
     setTheme(next);
     setPreferenceError(null);
-    if (readOnly) return;
+    if (readOnly) {
+      writeThemePreview(next);
+      return;
+    }
     startTransition(async () => {
       const result = await setReaderThemeAction(next);
       if (result.error) setPreferenceError(result.error);
@@ -791,6 +820,7 @@ export function ReaderWorkspace({
               />
             </span>
           ) : null}
+          <ThemeToggle persist={!readOnly} className={styles.readerTheme} />
           <IconButton
             label={isFullscreen ? "Exit full screen" : "Full screen"}
             icon={<ExpandIcon exit={isFullscreen} />}

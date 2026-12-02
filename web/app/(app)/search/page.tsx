@@ -55,9 +55,11 @@ function searchHref(query: Query, patch: Partial<Query>): string {
 async function SearchResults({
   userId,
   query,
+  paletteAvailable,
 }: {
   userId: string;
   query: Query;
+  paletteAvailable: boolean;
 }) {
   let result: SearchResult;
   try {
@@ -81,8 +83,15 @@ async function SearchResults({
     return (
       <div className={styles.state}>
         <StatusMessage tone="info" title="Search the library">
-          Type at least two characters to search titles, summaries, and full text. Use the command
-          palette from any page with <kbd>/</kbd>.
+          <span>
+            Type at least two characters to search titles, summaries, and full text.
+            {paletteAvailable ? (
+              <>
+                {" "}
+                Use the command palette from any page with <kbd>/</kbd>.
+              </>
+            ) : null}
+          </span>
         </StatusMessage>
       </div>
     );
@@ -237,7 +246,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
               defaultValue={query.q}
               minLength={2}
               autoComplete="off"
-              placeholder="Search titles, summaries, and full text"
+              placeholder="Search titles and text"
             />
           </div>
           <button className={styles.submit} type="submit">
@@ -280,7 +289,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
                 aria-current={query.type === option.value ? "true" : undefined}
               >
                 {option.label}
-                {count !== undefined ? <span className={styles.chipCount}>{count}</span> : null}
+                {option.value ? (
+                  <span className={styles.chipCount}>{count ?? 0}</span>
+                ) : null}
               </Link>
             );
           })}
@@ -291,7 +302,11 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         key={`${query.q}|${query.category}|${query.type}|${query.cursor}`}
         fallback={<SearchLoading />}
       >
-        <SearchResults userId={user.id} query={query} />
+        <SearchResults
+          userId={user.id}
+          query={query}
+          paletteAvailable={!readOnly}
+        />
       </Suspense>
 
       {readOnly ? null : (

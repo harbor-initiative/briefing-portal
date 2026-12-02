@@ -104,8 +104,8 @@ const CORPUS_SOURCES: readonly CorpusSource[] = [
     summary:
       "Portable design-system reference covering tokens, type scale, buttons, badges, inputs and the accent palette.",
     type: "design-system",
-    tags: ["html-effectiveness", "legacy", "design-system"],
-    interactive: false,
+    tags: ["html-effectiveness", "interactive", "design-system"],
+    interactive: true,
   },
   {
     stem: "06-component-variants",

@@ -11,12 +11,16 @@ type Props = {
   initialTheme: ContentTheme;
 };
 
-/** Keep the stored preference; `system` already follows the OS in the frame. */
+/**
+ * Hand the iframe a resolved light/dark theme, never `system`. The bridge
+ * exposes page-specific overrides only for `data-briefing-theme="dark"`, so
+ * forwarding `system` on an OS-dark host leaves those pages half-light.
+ * The live `data-theme` is kept resolved by the first-paint script and
+ * AppearanceSync; fall back to the stored choice only when it is absent.
+ */
 function resolveTheme(preference: string | null, resolved: string | null): ContentTheme {
-  if (preference === "light" || preference === "dark" || preference === "system") {
-    return preference;
-  }
   if (resolved === "light" || resolved === "dark") return resolved;
+  if (preference === "light" || preference === "dark") return preference;
   return "system";
 }
 

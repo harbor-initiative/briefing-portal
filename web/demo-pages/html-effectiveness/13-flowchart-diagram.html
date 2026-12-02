@@ -178,13 +178,13 @@
         <svg class="flow" viewBox="0 0 620 920">
           <defs>
             <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#87867F"/>
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--gray-500)"/>
             </marker>
             <marker id="arrow-rust" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#B04A3F"/>
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--rust)"/>
             </marker>
             <marker id="arrow-olive" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#788C5D"/>
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--olive)"/>
             </marker>
           </defs>
 
@@ -194,14 +194,14 @@
           <path class="edge" d="M310,224 L310,262"/>
           <path class="edge yes" d="M310,326 L310,368"/>
           <text class="lbl" x="320" y="350">pass</text>
-          <path class="edge no" d="M268,294 C190,294 150,294 150,212 L150,212"/>
-          <text class="lbl" x="138" y="260" fill="#B04A3F">fail → status</text>
+          <path class="edge no" d="M268,294 C190,294 105,294 105,212 L105,212"/>
+          <text class="lbl" x="92" y="260" fill="var(--rust)">fail → status</text>
           <path class="edge" d="M310,416 L310,452"/>
           <path class="edge" d="M310,500 L310,538"/>
           <path class="edge yes" d="M310,602 L310,644"/>
           <text class="lbl" x="320" y="626">healthy</text>
           <path class="edge no" d="M352,570 C470,570 470,690 392,720"/>
-          <text class="lbl" x="448" y="636" fill="#B04A3F">canary fails</text>
+          <text class="lbl" x="448" y="636" fill="var(--rust)">canary fails</text>
           <path class="edge" d="M310,692 L310,730"/>
           <path class="edge" d="M310,778 L310,816"/>
 
@@ -229,9 +229,9 @@
           </g>
 
           <g class="node bad" data-k="status">
-            <rect x="60" y="176" width="180" height="48"/>
-            <text x="150" y="196" text-anchor="middle">Post failure status</text>
-            <text class="sub" x="150" y="212" text-anchor="middle">slack #deploys</text>
+            <rect x="20" y="176" width="170" height="48"/>
+            <text x="105" y="196" text-anchor="middle">Post failure status</text>
+            <text class="sub" x="105" y="212" text-anchor="middle">slack #deploys</text>
           </g>
 
           <g class="node" data-k="build">

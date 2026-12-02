@@ -120,7 +120,14 @@ export function AppShell({
             </div>
             <RouteLabel />
             <div className={styles.barActions}>
-              <ThemeToggle persist={!readOnly} className={styles.themeToggle} />
+              <ThemeToggle
+                persist={!readOnly}
+                className={
+                  readOnly
+                    ? styles.themeToggle
+                    : `${styles.themeToggle} ${styles.signedInTheme}`
+                }
+              />
               {readOnly ? (
                 <Link href="/search" className={styles.searchAction}>
                   Search

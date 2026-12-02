@@ -627,14 +627,7 @@ export async function DocumentView({
       );
     }
     return (
-      <div
-        className={`reader-frame ${readerStyles.frameFull}`}
-        style={{
-          height: "calc(100dvh - 56px - env(safe-area-inset-top, 0px))",
-          border: 0,
-          borderRadius: 0,
-        }}
-      >
+      <div className={`reader-frame ${readerStyles.frameFull}`}>
         <p className={readerStyles.frameBadge}>
           <strong>{interactive ? "Interactive artifact" : "Read-only original"}</strong>
           <span>

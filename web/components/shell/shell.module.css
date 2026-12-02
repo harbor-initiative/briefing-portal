@@ -421,15 +421,16 @@
   }
 }
 
-/* Phones keep the bar for brand, Search, and account: the three-way theme
- * switch returns at tablet width and remains on the login screen. */
+/* Phones keep the bar for brand, Search, and account. The theme toggle swaps
+ * to its single-button form below 700px, so it stays reachable without
+ * competing with the three-way control for bar width. */
 @media (max-width: 640px) {
   .demoBanner {
     padding-inline: 12px;
     font-size: 0.75rem;
   }
 
-  .barActions .themeToggle {
+  .barActions .signedInTheme {
     display: none;
   }
 }

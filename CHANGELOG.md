@@ -23,6 +23,23 @@ and do not promise upgrade compatibility.
   `docs/agent-guide.md`, covering the repository map, setup, database roles,
   seeding, the test matrix, deployment, troubleshooting, and licensing.
 
+### Fixed
+
+- The hosted demo theme control now works without an authenticated member,
+  persists through navigation and reloads in browser-local storage without
+  setting a cookie, and remains available in a compact form on phones and in
+  the reader.
+- Reader iframe sizing now fills the available scrollport instead of guessing
+  the bar height, so interactive artifacts do not spill past the viewport.
+- The public demo's mobile library uses a stacked card layout, the mobile nav
+  includes Collections, and search keeps both filter groups and a complete
+  helper message visible at 390px.
+- Resolved `system` to an explicit light/dark theme before handing HTML to the
+  sandboxed content origin, so page-specific dark styles apply on OS-dark hosts.
+- Repaired interactive artifact defects: consistent-hashing ring distribution
+  and readout math, dark/light contrast on several pages, clipped mobile
+  layouts, dead controls, and sandbox-safe SVG export fallbacks.
+
 ## [0.1.0-rc.1] - 2026-12-02
 
 The first public preview of Briefing Portal: a self-hosted library for agent

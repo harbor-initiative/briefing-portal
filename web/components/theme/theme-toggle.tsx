@@ -1,15 +1,42 @@
 "use client";
 
-import { useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { saveThemeAction } from "@/app/preference-actions";
 import styles from "@/components/theme/theme-toggle.module.css";
 
-type Choice = "system" | "light" | "dark";
+export type ThemeChoice = "system" | "light" | "dark";
+type Choice = ThemeChoice;
 
 // Must match `THEME_COOKIE` in `lib/theme.ts`; that module imports
 // `next/headers` and cannot be bundled into a client component.
 const THEME_COOKIE = "brief_theme";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/**
+ * The public demo has no member to save a preference for. Its toggle still
+ * previews a theme and keeps it across navigation in this browser only.
+ */
+export const THEME_PREVIEW_KEY = "brief_theme_preview";
+
+export function readThemePreview(): ThemeChoice | null {
+  if (typeof window === "undefined") return null;
+  if (document.documentElement.dataset.demo !== "true") return null;
+  try {
+    const value = window.localStorage.getItem(THEME_PREVIEW_KEY);
+    return value === "light" || value === "dark" || value === "system" ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+export function writeThemePreview(choice: ThemeChoice) {
+  if (document.documentElement.dataset.demo !== "true") return;
+  try {
+    window.localStorage.setItem(THEME_PREVIEW_KEY, choice);
+  } catch {
+    // A blocked localStorage must not break the preview for this page.
+  }
+}
 
 const OPTIONS = [
   { value: "system", label: "System" },
@@ -53,7 +80,7 @@ function resolveTheme(choice: Choice, media: MediaQueryList): "light" | "dark" {
 }
 
 /** Resolve the document at call time so event handlers never capture it. */
-function applyTheme(choice: Choice) {
+export function applyTheme(choice: Choice) {
   const root = document.documentElement;
   const media = window.matchMedia("(prefers-color-scheme: dark)");
   root.dataset.themePreference = choice;
@@ -115,7 +142,22 @@ export function ThemeToggle({ persist = true, className }: Props) {
     getPreferenceServerSnapshot,
   );
   const [notice, setNotice] = useState("");
+  const [systemDark, setSystemDark] = useState(false);
   const saveTicket = useRef(0);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const sync = () => setSystemDark(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (persist) return;
+    const stored = readThemePreview();
+    if (stored && getPreferenceSnapshot() !== stored) applyTheme(stored);
+  }, [persist]);
 
   function choose(choice: Choice) {
     const previous = getPreferenceSnapshot();
@@ -128,8 +170,12 @@ export function ThemeToggle({ persist = true, className }: Props) {
     }
 
     // Public hosts only preview the theme for this document; the year-long
-    // cookie belongs to a signed-in member's persisted choice.
-    if (!persist) return;
+    // cookie belongs to a signed-in member's persisted choice. localStorage
+    // keeps the preview across navigation without minting a cookie.
+    if (!persist) {
+      writeThemePreview(choice);
+      return;
+    }
 
     const cookieMirrored = mirrorThemeCookie(choice);
     const ticket = ++saveTicket.current;
@@ -158,6 +204,10 @@ export function ThemeToggle({ persist = true, className }: Props) {
       });
   }
 
+  const resolvedTheme =
+    preference === "system" ? (systemDark ? "dark" : "light") : preference;
+  const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
+
   return (
     <div className={className ? `${styles.root} ${className}` : styles.root}>
       <div className={styles.group} role="group" aria-label="Theme">
@@ -174,6 +224,15 @@ export function ThemeToggle({ persist = true, className }: Props) {
           </button>
         ))}
       </div>
+      <button
+        type="button"
+        className={styles.compact}
+        aria-label={`Switch to ${nextTheme} theme`}
+        title={`Switch to ${nextTheme} theme`}
+        onClick={() => choose(nextTheme)}
+      >
+        <ThemeIcon name={nextTheme} />
+      </button>
       <span className={styles.status} role="status" aria-live="polite">
         {notice}
       </span>
