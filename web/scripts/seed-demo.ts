@@ -14,7 +14,9 @@
  * Slugs and IDs are fixed, storage keys are rewritten in place, and item rows
  * are upserted, so running this repeatedly does not create duplicate demo
  * items. Changesets are append-only: unchanged content reuses its row, changed
- * content appends a new one.
+ * content appends a new one. Demo-owned items that the current content no
+ * longer lists are pruned in the same transaction, so reseeding an older demo
+ * database leaves exactly the current items; non-demo items are untouched.
  *
  * This is the local/dev seeder. The hosted read-only public demo has its own
  * seeder (`pnpm seed:public-demo`) with dedicated environment variables.
@@ -95,7 +97,7 @@ async function main(): Promise<void> {
 
   const ownerId = await resolveOwnerId(authUrl);
   await writeStorage(root, items);
-  await seedCatalogue(ownerId, items, migrateUrl);
+  await seedCatalogue(ownerId, items, migrateUrl, { pruneDemoItems: true });
 
   console.log(
     `Seeded ${items.length} demo items (${semanticCount} semantic, ` +

@@ -9,7 +9,7 @@
   :root {
     --ivory:   #FAF9F5;
     --slate:   #141413;
-    --clay:    #D97757;
+    --clay:    #0B6B5D;
     --oat:     #E3DACC;
     --olive:   #788C5D;
     --sky:     #6A8CAF;
@@ -77,7 +77,7 @@
   .demo {
     border: 1.5px solid var(--gray-300);
     border-radius: 14px;
-    background: #fff;
+    background: var(--white);
     padding: 24px;
     margin: 12px 0 8px;
   }
@@ -92,7 +92,7 @@
   svg.ring { display: block; width: 100%; max-width: 320px; }
   .ring .track { fill: none; stroke: var(--gray-300); stroke-width: 14; }
   .ring .arc   { fill: none; stroke-width: 14; transition: stroke-dasharray 300ms ease; }
-  .ring .node  { stroke: #fff; stroke-width: 2; transition: cx 300ms, cy 300ms, opacity 200ms; }
+  .ring .node  { stroke: var(--white); stroke-width: 2; transition: cx 300ms, cy 300ms, opacity 200ms; }
   .ring .key   { fill: var(--slate); transition: cx 300ms, cy 300ms; }
   .ring .lbl   { font-family: var(--mono); font-size: 10px; fill: var(--gray-500); }
 
@@ -143,7 +143,7 @@
     align-self: start;
     border: 1.5px solid var(--gray-300);
     border-radius: 12px;
-    background: #fff;
+    background: var(--white);
     padding: 18px 18px 8px;
   }
   aside .label {
@@ -166,7 +166,7 @@
     color: var(--gray-700);
     margin: 2px 0 14px;
   }
-  aside dl dt.hl, aside dl dt.hl + dd { background: rgba(217,119,87,0.10); margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; border-radius: 4px; }
+  aside dl dt.hl, aside dl dt.hl + dd { background: rgba(11,107,93,0.10); margin-left: -8px; margin-right: -8px; padding-left: 8px; padding-right: 8px; border-radius: 4px; }
   /* Dark presentation: replace the authored light panels and low-contrast
      literals with the bridge's raised surface and semantic colors. */
   html[data-briefing-theme="dark"] .demo,
@@ -279,7 +279,7 @@ function h(s) {
   for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = (x * 16777619) >>> 0; }
   return x / 4294967296;
 }
-const COLORS = ["#D97757", "#788C5D", "#6A8CAF", "#C2A83E", "#B04A3F", "#87867F", "#3D6E6E", "#A67C52"];
+const COLORS = ["#0B6B5D", "#788C5D", "#6A8CAF", "#C2A83E", "#B04A3F", "#87867F", "#3D6E6E", "#A67C52"];
 const CX = 130, CY = 130, R = 100, RKEY = 78;
 const TAU = Math.PI * 2;
 

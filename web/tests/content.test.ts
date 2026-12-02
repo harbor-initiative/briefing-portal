@@ -394,6 +394,89 @@ describe("stripScripts", () => {
   });
 });
 
+describe("stripScripts inline SVG", () => {
+  it("keeps the presentation subset and marker references used by corpus charts", () => {
+    const clean = stripScripts(
+      '<svg viewBox="0 0 860 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Flow">' +
+        '<defs><marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">' +
+        '<path d="M0,0 L10,5 L0,10 z" fill="#87867F"></path></marker></defs>' +
+        '<g font-size="12" fill="#141413"><text x="110" y="40" text-anchor="middle">Start</text></g>' +
+        '<g stroke="#87867F" stroke-width="1.5" fill="none">' +
+        '<path d="M110 74 L110 150" marker-end="url(#arrow)"></path>' +
+        "</g>" +
+        '<rect x="10" y="20" width="30" height="40" rx="4" fill="#E3DACC"></rect>' +
+        "</svg>",
+    );
+
+    expect(clean).toContain('<svg viewbox="0 0 860 340" xmlns="http://www.w3.org/2000/svg"');
+    expect(clean).toContain('role="img"');
+    expect(clean).toContain('aria-label="Flow"');
+    expect(clean).toContain("<defs>");
+    expect(clean).toContain('<marker id="arrow"');
+    expect(clean).toContain('markerwidth="7"');
+    expect(clean).toContain('markerheight="7"');
+    expect(clean).toContain('refx="9"');
+    expect(clean).toContain('orient="auto-start-reverse"');
+    expect(clean).toContain('d="M0,0 L10,5 L0,10 z"');
+    expect(clean).toContain('<g font-size="12" fill="#141413">');
+    expect(clean).toContain('<text x="110" y="40" text-anchor="middle">Start</text>');
+    expect(clean).toContain('marker-end="url(#arrow)"');
+    expect(clean).toContain('<rect x="10" y="20" width="30" height="40" rx="4"');
+  });
+
+  it("drops script, event handlers, foreignObject and animation elements", () => {
+    const clean = stripScripts(
+      '<svg viewBox="0 0 20 10" xmlns="http://www.w3.org/2000/svg">' +
+        "<script>alert('script')</script>" +
+        '<rect x="1" y="2" width="3" height="4" onload="run()"></rect>' +
+        '<foreignObject><div id="foreign-content">html</div></foreignObject>' +
+        '<animate attributeName="x" from="0" to="10"></animate>' +
+        '<set attributeName="fill" to="red"></set>' +
+        '<use href="#safe"></use>' +
+        "</svg>",
+    );
+
+    expect(clean).not.toMatch(/<script/i);
+    expect(clean).not.toContain("alert(");
+    expect(clean).not.toMatch(/onload/i);
+    expect(clean).not.toContain("run()");
+    expect(clean).not.toMatch(/foreignobject/i);
+    expect(clean).not.toContain("foreign-content");
+    expect(clean).not.toMatch(/<animate/i);
+    expect(clean).not.toMatch(/<set[\s>]/i);
+    expect(clean).not.toContain("attributeName");
+    expect(clean).toContain('<rect x="1" y="2" width="3" height="4">');
+    expect(clean).toContain('<use href="#safe">');
+  });
+
+  it("allows only same-document SVG references", () => {
+    const clean = stripScripts(
+      '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg">' +
+        '<use href="#local"></use>' +
+        '<use xlink:href="#local"></use>' +
+        '<use href="https://evil.example/sprite.svg#local"></use>' +
+        '<use xlink:href="https://evil.example/sprite.svg#local"></use>' +
+        '<use href="javascript:alert(1)"></use>' +
+        '<linearGradient id="g" href="#other"></linearGradient>' +
+        "</svg>",
+    );
+
+    expect(clean).toContain('<use href="#local">');
+    expect(clean).toContain('<use xlink:href="#local">');
+    expect(clean).not.toContain("evil.example");
+    expect(clean).not.toContain("javascript:");
+    expect(clean).toContain('<linearGradient id="g" href="#other">');
+  });
+
+  it("keeps data: images and the static script policy", () => {
+    expect(stripScripts('<img src="data:image/png;base64,AAAA" alt="pixel">')).toBe(
+      '<img src="data:image/png;base64,AAAA" alt="pixel">',
+    );
+    expect(contentSecurityPolicy("static")).toContain("script-src 'none'");
+    expect(contentSecurityPolicy("static")).not.toContain("allow-scripts");
+  });
+});
+
 describe("contentSecurityPolicy", () => {
   it("allows scripts only in interactive mode, under a sandbox", () => {
     const csp = contentSecurityPolicy("interactive");

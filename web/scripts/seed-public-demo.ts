@@ -19,7 +19,10 @@
  *     and every object stays under the `demo/` prefix.
  *
  * IDs, slugs and storage keys are fixed, so rerunning does not duplicate items,
- * users, files or the instance marker.
+ * users, files or the instance marker. Stale demo-owned items left behind by
+ * an older proof are pruned in the same transaction as the catalogue upsert;
+ * anything not marked as demo content is left alone. This prune is an explicit
+ * demo-reset behavior, not a production cleanup path.
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +32,7 @@ import {
   PUBLIC_DEMO_INSTANCE_KEY,
   PUBLIC_DEMO_READER_USER_ID,
 } from "../lib/public-demo";
-import { DEMO_COLLECTION, DEMO_ITEMS } from "./demo-content";
+import { DEMO_COLLECTIONS, DEMO_ITEMS } from "./demo-content";
 import {
   DEFAULT_STORAGE_ROOT,
   DEMO_LOCK_KEY,
@@ -551,7 +554,11 @@ async function main(): Promise<void> {
   await promoteDemoUsers(migrateUrl);
   await seedCatalogue(OWNER_USER_ID, items, migrateUrl, {
     collectionVisibility: "members",
-    collectionId: demoUuid("collection:demo-library"),
+    collections: DEMO_COLLECTIONS,
+    // The public demo is rebuilt in place: demo-owned rows from an earlier
+    // proof must not linger beside the current content. The delete shares the
+    // seed transaction and never touches non-demo items.
+    pruneDemoItems: true,
   });
   await seedSettings(migrateUrl, instance, origin);
 
@@ -561,8 +568,16 @@ async function main(): Promise<void> {
       `and ${fileCount} files, owned by the synthetic demo owner.`,
   );
   console.log(
+    "Pruned demo-owned items that are not part of the current content; " +
+      "non-demo items were left untouched.",
+  );
+  console.log(
     `Reader ${PUBLIC_DEMO_READER_USER_ID} is active and non-owner; ` +
-      `"${DEMO_COLLECTION.name}" is members-visible.`,
+      `${DEMO_COLLECTIONS.length} collections are members-visible: ` +
+      DEMO_COLLECTIONS.map(
+        (collection) => `"${collection.name}" (${collection.members.length} members)`,
+      ).join(", ") +
+      ".",
   );
   console.log("The public demo is read-only: no session, mail, agent key or write path was created.");
 }
