@@ -300,6 +300,26 @@
   .btn.ghost:hover { border-color: var(--gray-500); }
   .btn.ghost.copied { border-color: var(--olive); color: var(--olive); }
   .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+  /* ---------- separator + disabled button contrast ---------- */
+  .side-count .sep { color: var(--gray-500); }
+  .btn.primary:disabled {
+    background: var(--gray-50);
+    color: var(--gray-700);
+  }
+
+  /* ---------- dark warning surfaces ---------- */
+  html[data-briefing-theme="dark"] .banner,
+  html[data-briefing-theme="dark"] .flag.warn .req-chip {
+    background: color-mix(in srgb, var(--rust) 18%, transparent);
+    border-color: color-mix(in srgb, var(--rust) 45%, transparent);
+    color: color-mix(in srgb, var(--rust) 65%, var(--gray-700));
+  }
+  html[data-briefing-theme="dark"] .flag.warn {
+    background: color-mix(in srgb, var(--rust) 8%, transparent);
+  }
+  html[data-briefing-theme="dark"] .toggle .track::after {
+    background: var(--gray-700);
+  }
 </style>
 </head>
 <body>

@@ -366,6 +366,12 @@
     .ship-item { grid-template-columns: 14px 1fr; }
     .ship-ref { grid-column: 2; padding-top: 8px; }
   }
+  /* Keep the inverted slide's accent readable when the theme flips --clay
+     to its bright dark-mode value on the light inverted surface. */
+  html[data-briefing-theme="dark"] .slide.invert {
+    --clay: #0B6B5D;
+    --gray-700: #3D3D3A;
+  }
 </style>
 </head>
 <body>
