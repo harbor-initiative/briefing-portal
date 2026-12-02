@@ -80,10 +80,23 @@ own items and explicit grants; the optional `library` scope adds published
 items. Drafts are the default, and publication is a human decision unless the
 key has the `publish` scope.
 
+## Path 4 — Work on the repository (agents)
+
+Use this path if you are a coding agent changing the code or documentation.
+
+1. [AGENTS.md](../AGENTS.md) — entry contract: scope, setup, commands, demo
+   safety, deployment boundaries, ownership, and secrets.
+2. [Agent guide](agent-guide.md) — repository map, database roles, seeding,
+   test matrix, clean deployment, troubleshooting, and licensing.
+3. [Development](development.md) — commands, CI, content contract, and coding
+   conventions.
+4. [Contributing](contributing.md) — local workflow, review, DCO, and policy.
+
 ## All public documents
 
 | Document | What it covers |
 |---|---|
+| [Agent guide](agent-guide.md) | Repository map, fresh clone, database roles, seeding, test matrix, deployment, troubleshooting, and licensing |
 | [Getting started](getting-started.md) | Clone, database, migration, two dev origins, setup, demo seed, first agent key |
 | [Configuration](configuration.md) | Environment variables, roles, origins, email, storage, gate, and validation |
 | [Deploy on Vercel](deployment-vercel.md) | Vercel-first deployment with Neon, private Blob, Resend, roles, and DNS |
@@ -108,9 +121,10 @@ key has the `publish` scope.
 | [Upgrade](upgrade.md) | Versioning, migrations, backups, and rollback |
 | [Roadmap](roadmap.md) | Public outcomes and sequencing |
 
-Repository-level files: [README](../README.md), [CONTRIBUTING](../CONTRIBUTING.md),
-[SECURITY](../SECURITY.md), [SUPPORT](../SUPPORT.md),
-[CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md), and [LICENSE](../LICENSE).
+Repository-level files: [README](../README.md), [AGENTS](../AGENTS.md),
+[CONTRIBUTING](../CONTRIBUTING.md), [SECURITY](../SECURITY.md),
+[SUPPORT](../SUPPORT.md), [CODE_OF_CONDUCT](../CODE_OF_CONDUCT.md), and
+[LICENSE](../LICENSE).
 
 The documentation is Markdown in this repository. There is no separate docs
 site and no generated API reference beyond the OpenAPI document served by a

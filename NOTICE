@@ -5,13 +5,34 @@ This product includes software developed by Harbor Initiative and is
 distributed under the Apache License, Version 2.0. The full license text is in
 the LICENSE file.
 
-No third-party source code is vendored in this repository. Runtime and build
-dependencies are declared in web/package.json and pinned in web/pnpm-lock.yaml,
-and are fetched from their upstream registries under their own licenses. A
-container image or deployment built from this repository includes installed
-dependencies; those dependencies remain separate works under their respective
-licenses, and their license and notice files are preserved in the installed
-packages.
+No third-party application source code is vendored in this repository. Runtime
+and build dependencies are declared in web/package.json and pinned in
+web/pnpm-lock.yaml, and are fetched from their upstream registries under their
+own licenses. A container image or deployment built from this repository
+includes installed dependencies; those dependencies remain separate works under
+their respective licenses, and their license and notice files are preserved in
+the installed packages. The repository does vendor a demonstration content
+corpus, attributed below.
+
+Vendored demonstration content
+------------------------------
+
+The HTML demo corpus in web/demo-pages/html-effectiveness/ is adapted from
+ThariqS/html-effectiveness:
+
+  - Source: https://github.com/ThariqS/html-effectiveness
+  - Commit: 1787245d94aa680edf18b52027e3f859032776ba
+  - License: Apache License 2.0
+  - Copyright 2026 Anthropic PBC
+
+The pages are redistributed as demo corpus content. They retain their upstream
+SPDX and copyright notice, are adapted for Harbor Initiative demo branding
+(including the teal accent and safe surface variables), and receive a
+presentation-only reader theme so they follow the reader's light, dark, or
+system appearance. Their document structure, text, and embedded behavior are
+otherwise unchanged. The full Apache-2.0 text and a scoped attribution are in
+that directory as LICENSE and ATTRIBUTION.md; docs/demo-assets.md describes the
+corpus, its scope, and its index handling.
 
 Primary third-party components
 ------------------------------

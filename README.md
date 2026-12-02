@@ -245,6 +245,15 @@ product category. The outcome-level roadmap is in
 [`docs/roadmap.md`](docs/roadmap.md); there are no private dates or promised
 customer commitments.
 
+## For agents
+
+Coding agents start with [`AGENTS.md`](AGENTS.md), then
+[`docs/agent-guide.md`](docs/agent-guide.md). The short version: run `pnpm`
+commands from `web/`; use Node.js >= 22.13 and pnpm 10.6.4; never commit
+secrets or generated output; and treat the hosted demo as read-only synthetic
+content with its own database and storage. Commands and conventions are in
+[`docs/development.md`](docs/development.md).
+
 ## Community
 
 Briefing Portal is maintained by Harbor Initiative. Community support is best

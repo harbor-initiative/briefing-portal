@@ -11,15 +11,23 @@ Neither is a production instance. The live hosted demo is
 Treat only that published hostname as the supported demo; any other hostname in
 this repository or its examples is a placeholder.
 
+For the procedure to rebuild, verify, roll back, and monitor the hosted demo,
+see the [public demo operations runbook](demo-operations.md).
+
 ## What the hosted public demo is
 
 The hosted public demo is a separate Briefing Portal deployment with a narrow,
 read-only surface:
 
-- **Synthetic content only.** The seed ships six fictional briefings: five
-  semantic documents and one legacy HTML page. Every organization, person,
-  repository, metric, incident, and quotation is invented. Nothing in the seed
-  is customer material, private data, or copied proprietary copy.
+- **Synthetic and adapted demo content only.** The seed ships a
+  **31-example corpus** of standalone HTML pages adapted from the public,
+  Apache-2.0 `html-effectiveness` gallery, plus **six fictional briefings**:
+  five semantic documents and one legacy HTML page. The adapted pages are
+  public demo content with their own attribution; see
+  [Demo assets](demo-assets.md). The six synthetic briefings are written for
+  this repository, and every organization, person, repository, metric,
+  incident, and quotation in them is invented. Nothing in the seed is customer
+  material, private data, or copied proprietary copy.
 - **Read-only.** Only `GET` and `HEAD` requests on an allowlist are admitted.
   Everything else receives the same uniform 404 as a missing content bundle.
 - **No sign-in.** There is no `/login`, no `/setup`, no magic link, no passkey,
@@ -39,18 +47,24 @@ read-only surface:
 
 | Surface | What a visitor can do |
 |---|---|
-| `/` | Browse the synthetic library, its categories, and the demo collection |
-| `/search` and `/api/search` | Full-text search across the published synthetic items |
-| `/collections` | See the seeded, members-visible **Demo library** collection |
+| `/` | Browse the demo library, its categories, and the seeded collections |
+| `/search` and `/api/search` | Full-text search across the published demo items |
+| `/collections` | Land on the seeded, members-visible **Demo library** and **HTML effectiveness** collections |
 | `/collections/<id>` | Open that collection and its pinned items |
 | `/b/<slug>` | Read a briefing in the app-hosted reader |
 | Reader annotations | See existing annotations on semantic items; the seed itself creates no annotation rows |
-| Reader original view | Render the legacy HTML item from the isolated content origin |
+| Reader original view | Render the adapted HTML examples and the legacy synthetic page from the isolated content origin |
+| Reader theme | Have original pages follow the reader's light, dark, or system appearance |
 
-The reader is the same application reader used by a normal instance. Semantic
-documents render as host-rendered HTML; the legacy item renders inside the
-sandboxed frame from the cookieless content origin. The demo collection is
-seeded with `members` visibility, so the synthetic reader can list and open it.
+The reader is the same application reader used by a normal instance. The five
+synthetic semantic documents render as host-rendered HTML; the corpus pages
+and the sixth synthetic legacy page render inside the sandboxed frame from the
+cookieless content origin. The corpus includes static documents and
+script-capable interactive examples; those scripts run only inside the
+sandboxed frame. The original view passes the current appearance as a
+presentation-only query value, so adapted pages follow the active theme without
+a script bridge. The demo collections are seeded with `members` visibility, so
+the synthetic reader can list and open them.
 
 Health probes (`/healthz`, `/api/healthz`) and the authenticated cleanup cron
 (`/api/cron/cleanup`, which requires `CRON_SECRET`) are also admitted so the
@@ -131,7 +145,7 @@ Apply the schema, then seed:
 ```bash
 cd web
 set -a && . ./.env.local && set +a
-pnpm migrate
+MIGRATE_DATABASE_URL="$PUBLIC_DEMO_MIGRATE_DATABASE_URL" pnpm migrate
 pnpm seed:public-demo
 ```
 
@@ -151,7 +165,7 @@ to create and no setup token to use.
 Reusing the local development DSNs above is allowed because the hosts are
 loopback addresses. Pointing the seeder at a real instance is not.
 
-The seed is **idempotent**. Item IDs, slugs, collection ID, user IDs, storage
+The seed is **idempotent**. Item IDs, slugs, collection IDs, user IDs, storage
 keys, and the instance marker are fixed, and the rows are upserted inside a
 transaction with an advisory lock. Rerunning it does not duplicate items,
 users, files, or the marker. It also writes the marker last, so a partially
@@ -164,10 +178,11 @@ pnpm dev          # app:     http://localhost:3000
 pnpm dev:content  # content: http://content.localhost:3001
 ```
 
-Open `http://localhost:3000`. You should see the six synthetic items, the
-members-visible collection, search results, the reader, and the same 404s for
-blocked routes. Remove `PUBLIC_DEMO_SEED` after seeding; keep `PUBLIC_DEMO=1`
-and `PUBLIC_DEMO_INSTANCE_ID`, which the running app needs.
+Open `http://localhost:3000`. You should see the 37 demo items (31 adapted HTML
+examples and six synthetic briefings), the members-visible collections landing,
+search results, the reader, and the same 404s for blocked routes. Remove
+`PUBLIC_DEMO_SEED` after seeding; keep `PUBLIC_DEMO=1` and
+`PUBLIC_DEMO_INSTANCE_ID`, which the running app needs.
 
 ### Local storage
 
@@ -212,7 +227,7 @@ AGENT_KEYS_ALLOWED
 
 There is no `/setup` to complete, no Resend key to verify, and no agent-key
 gate to open. The seeder writes `setup_complete = true`, the synthetic owner,
-the synthetic non-owner reader, the brand, the demo collection, and the content
+the synthetic non-owner reader, the brand, the demo collections, and the content
 directly.
 
 ### The marker must match
@@ -252,6 +267,14 @@ Use an empty database and a Blob store created for the demo alone:
 The seed refuses a database whose owner is not the fixed synthetic owner. That
 check is a guardrail, not proof that a database contains only synthetic data.
 Seed only an empty database you created for the demo.
+
+### Operating the hosted deployment
+
+Use the [public demo operations runbook](demo-operations.md) for the in-place
+rebuild, postflight verification, rollback and recovery, monitoring and
+alerting, secret rotation, incident checklist, and the per-release evidence
+record. This page defines the read-only contract; the runbook defines the
+procedure an operator follows.
 
 ## Security limitations
 
