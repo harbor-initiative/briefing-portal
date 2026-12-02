@@ -9,6 +9,20 @@ and do not promise upgrade compatibility.
 
 ## [Unreleased]
 
+### Added
+
+- A file-backed demo corpus of 31 standalone HTML examples adapted from the
+  public Apache-2.0 `html-effectiveness` gallery at commit
+  `1787245d94aa680edf18b52027e3f859032776ba`. The adapted pages are seeded
+  alongside the six synthetic briefings and are attributed in `NOTICE`,
+  `docs/demo-assets.md`, and `web/demo-pages/html-effectiveness/ATTRIBUTION.md`.
+- A presentation-only theme bridge for original HTML: the reader passes its
+  light, dark, or system appearance to sandboxed pages as an allowlisted query
+  value, with no script bridge and no change to the static content CSP.
+- Agent onboarding through an `AGENTS.md` entry contract and
+  `docs/agent-guide.md`, covering the repository map, setup, database roles,
+  seeding, the test matrix, deployment, troubleshooting, and licensing.
+
 ## [0.1.0-rc.1] - 2026-12-02
 
 The first public preview of Briefing Portal: a self-hosted library for agent
