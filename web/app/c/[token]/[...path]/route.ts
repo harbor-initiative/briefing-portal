@@ -2,6 +2,8 @@ import {
   contentSecurityPolicy,
   decodeContentPath,
   injectBase,
+  injectTheme,
+  parseContentTheme,
   parseRange,
   resolveContentToken,
   rewriteRootAbsoluteCss,
@@ -114,7 +116,13 @@ async function serve(request: Request, params: ContentParams): Promise<Response>
     // The injected base is computed from the document's own directory and is
     // inserted before any surviving author base, so relative links resolve
     // inside this token's bundle.
-    if (html) text = injectBase(text, token, relPath);
+    if (html) {
+      text = injectBase(text, token, relPath);
+      // Presentation-only: the allowlisted query value never reaches token,
+      // path, header or capability resolution.
+      const theme = parseContentTheme(new URL(request.url).searchParams.get("theme"));
+      if (theme) text = injectTheme(text, theme);
+    }
     const encoded = new TextEncoder().encode(text);
     if (encoded.byteLength > MAX_BUFFERED_DOCUMENT_BYTES) return documentTooLarge(isHead);
     return documentResponse(request, encoded, decision, resolved.mode, isHead);

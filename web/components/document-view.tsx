@@ -1,10 +1,12 @@
 import { marked } from "marked";
 import sanitizeHtml from "sanitize-html";
+import { DocumentFrame } from "@/components/document-frame";
 import { PdfViewer } from "@/components/pdf-viewer";
 import { SemanticDocumentBody } from "@/components/reader/semantic-document";
 import readerStyles from "@/components/reader/reader.module.css";
 import { contentUrl } from "@/lib/content";
 import { storageGet, storageGetBytes } from "@/lib/storage";
+import { readAppearance } from "@/lib/theme";
 import type { Annotation } from "@/lib/annotations";
 import type { ContentKind, ManifestFile } from "@/lib/types";
 
@@ -602,13 +604,13 @@ export async function DocumentView({
     if (!contentToken) {
       return <div className="notice">The original document is not available for this view.</div>;
     }
+    const appearance = await readAppearance();
     const frame = (
-      <iframe
+      <DocumentFrame
         src={contentUrl(contentToken, entryPath)}
         title={`${title}, original document`}
-        sandbox={interactive ? "allow-scripts" : ""}
-        referrerPolicy="no-referrer"
-        loading="lazy"
+        interactive={interactive}
+        initialTheme={appearance.theme}
       />
     );
     const download = contentUrl(contentToken, entryPath);

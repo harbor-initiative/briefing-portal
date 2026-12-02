@@ -6,11 +6,14 @@ import {
   decodeContentPath,
   hashToken,
   injectBase,
+  injectTheme,
+  parseContentTheme,
   parseRange,
   rewriteRootAbsoluteCss,
   rewriteRootAbsoluteUrls,
   stripScripts,
   uniformNotFound,
+  type ContentTheme,
 } from "../lib/content";
 import { classifyMime, isHtmlContentType } from "../lib/mime";
 
@@ -244,6 +247,72 @@ describe("injectBase", () => {
       '<?xml version="1.0"?><html xmlns="http://www.w3.org/1999/xhtml"><head><base href="/c/tok/"/></head></html>',
     );
     expect(injectBase("<head></head>", 'a"b')).toContain('href="/c/a&quot;b/"');
+  });
+});
+
+describe("parseContentTheme", () => {
+  it("allowlists exactly light, dark and system", () => {
+    expect(parseContentTheme("light")).toBe("light");
+    expect(parseContentTheme("dark")).toBe("dark");
+    expect(parseContentTheme("system")).toBe("system");
+  });
+
+  it("rejects everything else", () => {
+    for (const value of [null, undefined, "", "Light", "DARK", " dark ", "sepia", "#fff"]) {
+      expect(parseContentTheme(value)).toBeNull();
+    }
+  });
+});
+
+describe("injectTheme", () => {
+  const markup =
+    '<!doctype html><html lang="en"><head><base href="/c/tok/"><title>x</title></head>' +
+    "<body><p>body</p></body></html>";
+
+  it("applies the light palette and keeps the injected base", () => {
+    const result = injectTheme(markup, "light");
+    expect(result).toContain('<html data-briefing-theme="light" lang="en">');
+    expect(result).toContain('<style id="briefing-theme">');
+    expect(result).toContain('html[data-briefing-theme="light"]');
+    expect(result).toContain("color-scheme:light");
+    expect(result).toContain("--ivory:#faf9f5");
+    expect(result).toContain('<base href="/c/tok/">');
+    expect(result).toContain("<title>x</title>");
+    expect(result).toContain("<p>body</p>");
+    expect(result).not.toContain("<script");
+  });
+
+  it("applies the dark palette", () => {
+    const result = injectTheme(markup, "dark");
+    expect(result).toContain('<html data-briefing-theme="dark" lang="en">');
+    expect(result).toContain('html[data-briefing-theme="dark"]{color-scheme:dark');
+    expect(result).toContain("--ivory:#1c1b19");
+  });
+
+  it("lets system follow prefers-color-scheme with a light default", () => {
+    const result = injectTheme(markup, "system");
+    expect(result).toContain('<html data-briefing-theme="system" lang="en">');
+    expect(result).toContain('html[data-briefing-theme="light"],html[data-briefing-theme="system"]');
+    expect(result).toContain("@media (prefers-color-scheme: dark)");
+  });
+
+  it("falls back to system for a value outside the allowlist", () => {
+    const result = injectTheme("<p>x</p>", "sepia" as unknown as ContentTheme);
+    expect(result).toContain('data-briefing-theme="system"');
+    expect(result).not.toContain("sepia");
+  });
+
+  it("wraps fragments and keeps the style inside the document", () => {
+    const fragment = injectTheme("<p>x</p>", "light");
+    expect(fragment.startsWith('<html data-briefing-theme="light">')).toBe(true);
+    expect(fragment.endsWith("</html>")).toBe(true);
+    expect(fragment.indexOf("<style")).toBeLessThan(fragment.indexOf("<p>x</p>"));
+
+    const headless = injectTheme("<html><body>x</body></html>", "dark");
+    expect(
+      headless.startsWith('<html data-briefing-theme="dark"><body>x<style id="briefing-theme">'),
+    ).toBe(true);
+    expect(headless.endsWith("</style></body></html>")).toBe(true);
   });
 });
 

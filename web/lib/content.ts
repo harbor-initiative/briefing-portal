@@ -401,6 +401,48 @@ export function injectBase(html: string, token: string, documentPath = ""): stri
 }
 
 /**
+ * A presentation-only theme for served HTML. It never participates in token,
+ * path or capability resolution, and the raw query value is never emitted.
+ */
+export type ContentTheme = "light" | "dark" | "system";
+
+/** Allowlist exactly the three accepted query values; anything else is null. */
+export function parseContentTheme(value: string | null | undefined): ContentTheme | null {
+  return value === "light" || value === "dark" || value === "system" ? value : null;
+}
+
+/**
+ * Palette overrides for the html-effectiveness common variables. Selectors are
+ * attribute-specific, so they outrank an author `:root` block regardless of
+ * document order. This is static CSS and contains no script.
+ */
+const THEME_STYLE = `<style id="briefing-theme">html[data-briefing-theme="light"],html[data-briefing-theme="system"]{color-scheme:light;--ivory:#faf9f5;--white:#ffffff;--slate:#141413;--clay:#d97757;--oat:#e3dacc;--olive:#788c5d;--rust:#b04a3f;--sky:#7a9eb8;--gray-100:#f0eee6;--gray-150:#e9e6dc;--gray-300:#d1cfc5;--gray-500:#87867f;--gray-700:#3d3d3a}html[data-briefing-theme="dark"]{color-scheme:dark;--ivory:#1c1b19;--white:#262521;--slate:#f0eee6;--clay:#e08a6a;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}html[data-briefing-theme="light"] body,html[data-briefing-theme="dark"] body,html[data-briefing-theme="system"] body{background-color:var(--ivory);color:var(--slate)}@media (prefers-color-scheme: dark){html[data-briefing-theme="system"]{color-scheme:dark;--ivory:#1c1b19;--white:#262521;--slate:#f0eee6;--clay:#e08a6a;--oat:#3b3730;--olive:#9bae7a;--rust:#d97a6d;--sky:#8fb3cf;--gray-100:#262521;--gray-150:#2e2c27;--gray-300:#45423b;--gray-500:#a3a199;--gray-700:#d7d3c8}}</style>`;
+
+/**
+ * Apply an allowlisted theme to an HTML document. Must run after sanitization
+ * and base injection: the style is constant trusted markup and the attribute
+ * value is a fixed literal, never the request query.
+ */
+export function injectTheme(html: string, theme: ContentTheme): string {
+  const resolved = theme === "dark" ? "dark" : theme === "light" ? "light" : "system";
+  const attribute = `data-briefing-theme="${escapeAttribute(resolved)}"`;
+  let document = /<html\b/i.test(html)
+    ? html.replace(/<html\b/i, `<html ${attribute}`)
+    : `<html ${attribute}>${html}</html>`;
+
+  if (/<\/head>/i.test(document)) {
+    document = document.replace(/<\/head>/i, (match) => `${THEME_STYLE}${match}`);
+  } else if (/<\/body>/i.test(document)) {
+    document = document.replace(/<\/body>/i, (match) => `${THEME_STYLE}${match}`);
+  } else if (/<body\b[^>]*>/i.test(document)) {
+    document = document.replace(/(<body\b[^>]*>)/i, (match) => `${match}${THEME_STYLE}`);
+  } else {
+    document = document.replace(/(<html\b[^>]*>)/i, (match) => `${match}${THEME_STYLE}`);
+  }
+  return document;
+}
+
+/**
  * Static-document sanitizer.
  *
  * CSP is the authority; this pass is defence in depth for the common mistakes
