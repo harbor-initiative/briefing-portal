@@ -13,6 +13,42 @@
   background: var(--surface, #ffffff);
 }
 
+.compact {
+  display: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border, #dcdcd8);
+  border-radius: 14px;
+  background: var(--surface, #ffffff);
+  color: var(--muted, #5f5f5c);
+  cursor: pointer;
+  transition:
+    background-color 140ms ease,
+    color 140ms ease;
+}
+
+.compact svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.compact:hover {
+  background: var(--surface-2, #f4f4f2);
+  color: var(--fg, #101010);
+}
+
+.compact:focus-visible {
+  outline: 2px solid var(--accent, #0f635e);
+  outline-offset: 2px;
+}
+
 .option {
   display: grid;
   place-items: center;
@@ -86,6 +122,16 @@
   animation-duration: 160ms;
   animation-timing-function: cubic-bezier(0.2, 0, 0, 1);
   mix-blend-mode: normal;
+}
+
+@media (max-width: 700px) {
+  .group {
+    display: none;
+  }
+
+  .compact {
+    display: grid;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

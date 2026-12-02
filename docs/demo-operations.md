@@ -168,7 +168,7 @@ updates the same rows instead of duplicating them.
 Expected seed output (record the actual counts and investigate any difference):
 
 ```text
-Seeded 37 demo items (5 semantic, 25 interactive, 7 legacy) and 37 files, owned by the synthetic demo owner.
+Seeded 37 demo items (5 semantic, 26 interactive, 6 legacy) and 37 files, owned by the synthetic demo owner.
 Pruned demo-owned items that are not part of the current content; non-demo items were left untouched.
 Reader 00000000-0000-4000-8000-000000000001 is active and non-owner; 2 collections are members-visible: "Demo library" (37 members), "HTML effectiveness" (31 members).
 The public demo is read-only: no session, mail, agent key or write path was created.
@@ -273,7 +273,7 @@ Expected:
 
 - `Demo library` — visibility `members`, 37 members;
 - `HTML effectiveness` — visibility `members`, 31 members;
-- 37 items, all 37 demo-owned: 5 semantic, 25 interactive, 7 legacy;
+- 37 items, all 37 demo-owned: 5 semantic, 26 interactive, 6 legacy;
 - the marker row still equals `PUBLIC_DEMO_INSTANCE_ID`.
 
 If the totals match the seed output but the collection counts do not, the
@@ -513,7 +513,7 @@ Migration:
   result: <n> applied, <n> already recorded; schema_migrations complete / issues:
 
 Seed run 1:
-  result: 37 items (5 semantic, 25 interactive, 7 legacy), 37 files, 2 collections
+  result: 37 items (5 semantic, 26 interactive, 6 legacy), 37 files, 2 collections
   full output (redacted):
 Seed run 2 (idempotency):
   result: same counts; no duplicates
@@ -522,7 +522,7 @@ Seed run 2 (idempotency):
 Postflight counts:
   items: 37
   demo-owned items: 37
-  semantic / interactive / legacy: 5 / 25 / 7
+  semantic / interactive / legacy: 5 / 26 / 6
   Demo library: members, 37 pinned
   HTML effectiveness: members, 31 pinned
   marker matches deployment: yes/no

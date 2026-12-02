@@ -127,6 +127,10 @@
   flex: none;
 }
 
+.readerTheme {
+  flex: 0 0 auto;
+}
+
 .fullscreenButton {
   flex: 0 0 auto;
 }
@@ -211,6 +215,8 @@
 }
 
 .doc[data-frame="true"] {
+  flex: 1 1 auto;
+  min-height: 0;
   max-width: none;
   margin: 0;
   padding: 0;
@@ -503,11 +509,18 @@
 /* Sandboxed original                                                  */
 /* ------------------------------------------------------------------ */
 
-.frameFull {
+/* The reader bar owns the viewport height. A frame stretches inside the
+ * scrollport instead of subtracting a guessed bar height, so the sandboxed
+ * document never spills past the visible reader. */
+.doc .frameFull {
   flex: 1 1 auto;
-  min-height: calc(100dvh - 56px - env(safe-area-inset-top, 0px));
+  min-height: 0;
+  height: auto;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
   background: var(--surface);
 }
 
@@ -527,7 +540,7 @@
   font-weight: 600;
 }
 
-.frameFull iframe {
+.doc .frameFull iframe {
   flex: 1 1 auto;
   display: block;
   width: 100%;
@@ -538,32 +551,35 @@
 }
 
 @media (max-width: 680px) {
-  /* Stack the description and the download action so neither competes with
-     the badge label for a row; the action keeps a full 44px tap target. */
+  /* One compact row: the sandbox label and the download action. The
+     description moves into Details so the artifact keeps the height. */
   .frameBadge {
-    flex-wrap: wrap;
-    gap: 4px var(--space-2);
-    padding: 8px max(12px, env(safe-area-inset-left)) 10px
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 var(--space-2);
+    padding: 6px max(12px, env(safe-area-inset-left)) 6px
       max(12px, env(safe-area-inset-right));
   }
 
   .frameBadge > span {
-    flex: 1 0 100%;
+    display: none;
   }
 
   .frameBadge > a {
-    flex: 1 0 100%;
+    grid-column: 2;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 44px;
+    min-height: 40px;
     padding: 0 var(--space-3);
     border: 1px solid var(--border);
     border-radius: 999px;
     color: var(--fg);
-    font-size: 0.8125rem;
+    font-size: 0.75rem;
     font-weight: 600;
     text-decoration: none;
+    white-space: nowrap;
   }
 
   .frameBadge > a:hover {

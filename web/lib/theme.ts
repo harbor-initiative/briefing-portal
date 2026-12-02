@@ -30,6 +30,15 @@ export type Appearance = {
 export const APPEARANCE_INIT_SCRIPT = `(function(){try{
 var root=document.documentElement;
 var preference=root.getAttribute("data-theme-preference")||"system";
+if(root.getAttribute("data-demo")==="true"){
+  try{
+    var preview=window.localStorage.getItem("brief_theme_preview");
+    if(preview==="light"||preview==="dark"||preview==="system"){
+      preference=preview;
+      root.setAttribute("data-theme-preference",preference);
+    }
+  }catch(error){}
+}
 var media=window.matchMedia("(prefers-color-scheme: dark)");
 var apply=function(){
   if(preference==="dark"||preference==="light"){

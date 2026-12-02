@@ -521,35 +521,27 @@
 }
 
 @media (max-width: 720px) {
-  /* One row of facets instead of many wrapped ones: every control stays
-     reachable by scrolling inline, so results surface much sooner. */
+  /* Two stacked rows keep both facet groups on screen. Each row scrolls
+     inline on its own, so types never sit off the right edge. */
   .filters {
-    flex-direction: row;
+    flex-direction: column;
     flex-wrap: nowrap;
-    gap: var(--space-2);
-    overflow-x: auto;
-    overscroll-behavior-inline: contain;
-    scrollbar-width: none;
-    scroll-padding-inline: 8px 24px;
+    gap: 6px;
+    overflow: visible;
     padding-block: 2px;
-    padding-right: 24px;
-    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-    mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
-  }
-
-  .filters::-webkit-scrollbar {
-    display: none;
   }
 
   .filterGroup {
     flex: 0 0 auto;
+    width: 100%;
+    max-width: 100%;
     flex-wrap: nowrap;
     gap: var(--space-1);
     overflow-x: auto;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
     scroll-padding-inline: 4px 24px;
-    padding: 6px 24px 6px 4px;
+    padding: 2px 24px 2px 0;
     -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
     mask-image: linear-gradient(to right, #000 calc(100% - 24px), transparent);
   }

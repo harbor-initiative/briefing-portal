@@ -93,11 +93,11 @@ describe("html-effectiveness demo corpus", () => {
     }
   });
 
-  it("classifies 25 script-bearing pages as interactive and 6 as static", () => {
+  it("classifies 26 script-bearing pages as interactive and 5 as static", () => {
     const interactive = DEMO_CORPUS.filter((item) => item.interactive);
     const staticItems = DEMO_CORPUS.filter((item) => !item.interactive);
-    expect(interactive).toHaveLength(25);
-    expect(staticItems).toHaveLength(6);
+    expect(interactive).toHaveLength(26);
+    expect(staticItems).toHaveLength(5);
 
     for (const { slug, body } of bodies) {
       const item = bySlug.get(slug)!;

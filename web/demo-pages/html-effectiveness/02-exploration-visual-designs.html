@@ -196,8 +196,9 @@
     }
 
     .stage.dark {
-      background: var(--slate);
-      border-color: var(--slate);
+      /* Keep the dark stage dark even when the app theme inverts --slate. */
+      background: #141413;
+      border-color: #141413;
     }
 
     .rationale {
@@ -440,7 +441,7 @@
                     stroke="var(--slate)" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
               <circle cx="98" cy="60" r="12" fill="var(--clay)"/>
               <path d="M98 55 v10 M93 60 h10"
-                    stroke="white" stroke-width="2" stroke-linecap="round"/>
+                    stroke="var(--white)" stroke-width="2" stroke-linecap="round"/>
             </svg>
             <h3>Start your first list</h3>
             <p>Group related work and watch progress roll up automatically.</p>

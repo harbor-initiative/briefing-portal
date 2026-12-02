@@ -223,7 +223,12 @@
     color: var(--g700);
   }
   .col-row .cn { color: var(--slate); }
-  .col-row .ct { color: var(--g500); white-space: nowrap; }
+  .col-row .ct {
+    color: var(--g500);
+    white-space: normal;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
   .col-row.flag {
     background: #FBF1EC;
     border-left: 3px solid var(--clay);

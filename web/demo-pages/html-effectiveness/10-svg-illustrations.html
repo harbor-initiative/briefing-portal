@@ -185,6 +185,77 @@
     height: 1px;
     background: var(--gray-500);
   }
+  .export-fallback {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(20, 20, 19, 0.55);
+  }
+  .export-fallback[hidden] { display: none; }
+  .export-card {
+    width: min(720px, 100%);
+    max-height: 82vh;
+    overflow: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 18px;
+    border: 1.5px solid var(--gray-300);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--slate);
+    box-shadow: 0 24px 64px rgba(20, 20, 19, 0.28);
+  }
+  .export-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  .export-note {
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--gray-500);
+  }
+  .export-text {
+    flex: 1;
+    width: 100%;
+    min-height: 220px;
+    resize: vertical;
+    padding: 12px;
+    border: 1.5px solid var(--gray-300);
+    border-radius: 8px;
+    background: var(--ivory);
+    color: var(--slate);
+    font-family: var(--mono);
+    font-size: 11px;
+    line-height: 1.5;
+    white-space: pre;
+  }
+  .export-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .export-actions button {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--slate);
+    background: var(--gray-150);
+    border: 1px solid var(--gray-300);
+    border-radius: 6px;
+    padding: 7px 12px;
+    cursor: pointer;
+  }
+  .export-actions button:hover { background: var(--oat); }
+
 </style>
 </head>
 <body>
@@ -475,18 +546,67 @@
 
 </div>
 
+<div class="export-fallback" id="exportFallback" hidden>
+  <div class="export-card" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+    <div class="export-head">
+      <strong id="exportTitle">SVG markup — <span id="exportName">illustration.svg</span></strong>
+      <span>sandbox fallback</span>
+    </div>
+    <p class="export-note">
+      The app sandbox can block downloads. The markup is ready below — copy it
+      into a <code>.svg</code> file if the download did not start.
+    </p>
+    <textarea id="exportText" class="export-text" readonly spellcheck="false"></textarea>
+    <div class="export-actions">
+      <button type="button" id="exportSelect">Select all</button>
+      <button type="button" id="exportClose">Close</button>
+    </div>
+  </div>
+</div>
+
 <script>
+  var fallback = document.getElementById('exportFallback');
+  var exportText = document.getElementById('exportText');
+  var exportName = document.getElementById('exportName');
+
+  function showFallback(src, filename) {
+    exportText.value = src;
+    exportName.textContent = filename;
+    fallback.hidden = false;
+    exportText.focus();
+    exportText.select();
+  }
+
+  function closeFallback() { fallback.hidden = true; }
+
+  document.getElementById('exportClose').addEventListener('click', closeFallback);
+  document.getElementById('exportSelect').addEventListener('click', function () {
+    exportText.focus();
+    exportText.select();
+  });
+  fallback.addEventListener('click', function (e) {
+    if (e.target === fallback) closeFallback();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeFallback();
+  });
+
   document.querySelectorAll('.dl').forEach(function (btn) {
     btn.addEventListener('click', function () {
       var svg  = document.getElementById(btn.dataset.target);
       var src  = new XMLSerializer().serializeToString(svg);
+      var filename = btn.dataset.filename || 'illustration.svg';
       var blob = new Blob([src], { type: 'image/svg+xml;charset=utf-8' });
       var url  = URL.createObjectURL(blob);
       var a    = document.createElement('a');
       a.href = url;
-      a.download = btn.dataset.filename || 'illustration.svg';
-      a.click();
+      a.download = filename;
+      var blocked = false;
+      try { a.click(); } catch (e) { blocked = true; }
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      // Sandboxed iframes (the reader) do not grant allow-downloads, so offer
+      // the serialized markup instead of failing silently.
+      if (blocked || window.self !== window.top) showFallback(src, filename);
     });
   });
 </script>

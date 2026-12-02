@@ -12,6 +12,7 @@ import "@/components/preferences/tokens.module.css";
 import "@/components/preferences/appearance.module.css";
 import { AppearanceSync } from "@/components/preferences/appearance";
 import { Pwa } from "@/components/pwa";
+import { publicDemoMode } from "@/lib/env";
 import { DEFAULT_MATERIAL, isMaterialSlug } from "@/lib/materials";
 import { readPublicSettings } from "@/lib/settings";
 import { APPEARANCE_INIT_SCRIPT, readAppearance } from "@/lib/theme";
@@ -103,6 +104,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     material = null;
   }
   const appearance = await readAppearance(material);
+  const demo = publicDemoMode();
   // Reading request headers keeps this layout dynamic (the theme cookie is
   // request-scoped anyway). The proxy mints one nonce per request, writes it to
   // `x-nonce`, and sends the matching CSP on both the request and the response.
@@ -115,6 +117,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       data-theme-preference={appearance.theme}
       data-motion={appearance.motion}
       data-material={appearance.material}
+      data-demo={demo ? "true" : undefined}
       suppressHydrationWarning
     >
       <body>

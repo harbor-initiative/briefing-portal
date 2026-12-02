@@ -845,7 +845,24 @@
 }
 
 @media (max-width: 760px) {
-  /* The card layout drops column headers; the caption carries the table name. */
+  /* The table becomes a stacked card list. The title keeps the full column
+     width and the actions cell stays a compact trailing control instead of
+     splitting the row in half. Column headers stay available to screen
+     readers through the visually hidden caption/thead. */
+  .tableWrap {
+    overflow: visible;
+  }
+
+  .table {
+    display: block;
+    border-top: 0;
+    table-layout: auto;
+  }
+
+  .table tbody {
+    display: block;
+  }
+
   .table thead {
     position: absolute;
     width: 1px;
@@ -856,9 +873,38 @@
     white-space: nowrap;
   }
 
-  .dateColumn,
-  .dateCell {
+  .table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: 8px;
+    padding: 14px 0;
+    border-bottom: var(--bp-rule-width, 1px) solid
+      var(--bp-color-border, var(--border, #dcdcd8));
+  }
+
+  .table td {
+    display: block;
+    padding: 0;
+    border: 0;
+  }
+
+  .table td.titleCell {
+    padding: 0;
+  }
+
+  .table td.actionsCell {
+    width: auto;
+    padding: 0;
+  }
+
+  .table .dateColumn,
+  .table .dateCell {
     display: none;
+  }
+
+  .nameLine {
+    gap: 10px;
   }
 
   .headActions {
@@ -872,6 +918,10 @@
 
   .rowSummary {
     -webkit-line-clamp: 2;
+  }
+
+  .rowMobileMeta {
+    margin-top: 2px;
   }
 
   .rowMeta {

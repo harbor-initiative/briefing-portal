@@ -404,7 +404,7 @@
     flex: none;
     white-space: nowrap;
   }
-  .rb-count b { color: var(--clay); font-size: 15px; }
+  .rb-count b { color: #7FE3D2; font-size: 15px; }
   .rb-reply {
     flex: 1;
     font-family: var(--mono);
@@ -434,7 +434,11 @@
   button.rb-copy.copied { background: var(--olive); border-color: var(--olive); }
   @media (max-width: 640px) {
     .replybar-inner { flex-wrap: wrap; gap: 8px; padding: 10px 16px; }
-    .rb-reply { order: 3; flex-basis: 100%; }
+    .rb-reply {
+      order: 3; flex-basis: 100%;
+      white-space: normal; overflow: visible; text-overflow: clip;
+      line-height: 1.45;
+    }
   }
 
   /* ── footer ─────────────────────────── */

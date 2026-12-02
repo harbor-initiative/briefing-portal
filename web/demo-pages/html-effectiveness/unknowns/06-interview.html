@@ -477,7 +477,7 @@
       var r = RADII[q.radius];
       var cls = "rail-item" + (i === current ? " current" : "") + (answers[i] ? " done" : "");
       html += '<button type="button" class="' + cls + '" data-i="' + i + '" style="--dotc:' + r.color + '"' +
-        (answers[i] ? '' : ' tabindex="-1"') + '>' +
+        (answers[i] ? '' : ' disabled') + '>' +
         '<span class="rail-dot"></span><span class="rail-q">' + esc(q.short) + '</span>' +
         (answers[i] ? '<span class="tick">✓</span>' : '') + '</button>';
     });
