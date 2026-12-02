@@ -23,12 +23,14 @@ import {
 import {
   archiveItem,
   createAgentRequest,
+  deleteDrafts,
   getOwnerDraftsBySlugs,
   markInboxHandled,
   publishDraftOnce,
   publishItem,
 } from "@/lib/queries";
 import { getSessionUser } from "@/lib/session";
+import { storageDelete } from "@/lib/storage";
 import { readWorkbenchVisibility, workbenchAccess } from "@/lib/settings";
 
 export type WorkbenchActionState = {
@@ -163,6 +165,60 @@ export async function publishDraftsWorkbenchAction(
     ok: `Published ${published.length} of ${submitted.length} selected ${
       submitted.length === 1 ? "draft" : "drafts"
     }.${published.length < submitted.length ? " See the details below." : ""}`,
+    details,
+  };
+}
+
+export async function deleteDraftsWorkbenchAction(
+  _previous: WorkbenchActionState,
+  formData: FormData,
+): Promise<WorkbenchActionState> {
+  const session = await owner();
+  if ("error" in session) return { error: session.error };
+
+  const parsed = z
+    .array(SLUG)
+    .min(1, "Select at least one draft.")
+    .max(50, "Delete at most 50 drafts at a time.")
+    .safeParse(formData.getAll("slug"));
+  if (!parsed.success) return { error: issue(parsed.error) };
+
+  let deletion: Awaited<ReturnType<typeof deleteDrafts>>;
+  try {
+    deletion = await deleteDrafts(session.user.id, parsed.data);
+  } catch {
+    return { error: "Could not delete the drafts. Nothing was changed. Try again." };
+  }
+
+  const cleanup = await Promise.allSettled(
+    deletion.blobKeys.map((key) => storageDelete(key)),
+  );
+  const failedBlobs = cleanup.filter((result) => result.status === "rejected").length;
+  const details = deletion.skipped.map(
+    (slug) => `Skipped ${slug}: it is no longer a draft.`,
+  );
+  if (failedBlobs > 0) {
+    details.push(
+      `${failedBlobs} stored file${failedBlobs === 1 ? "" : "s"} could not be removed.`,
+    );
+  }
+
+  revalidateWorkbench();
+  for (const draft of deletion.deleted) revalidatePath(`/b/${draft.slug}`);
+
+  if (deletion.deleted.length === 0) {
+    return {
+      error: `Nothing was deleted. All ${parsed.data.length} selected ${
+        parsed.data.length === 1 ? "draft was" : "drafts were"
+      } skipped.`,
+      details,
+    };
+  }
+
+  return {
+    ok: `Deleted ${deletion.deleted.length} of ${parsed.data.length} selected ${
+      parsed.data.length === 1 ? "draft" : "drafts"
+    }.${deletion.deleted.length < parsed.data.length ? " See the details below." : ""}`,
     details,
   };
 }

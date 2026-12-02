@@ -18,6 +18,7 @@ import {
   withTransaction,
 } from "../harness/db";
 import { fixtureEmail, fixtureToken } from "../harness/fixtures";
+import { deleteDrafts } from "../../lib/queries";
 
 const appPool = createPool("app");
 const authPool = createPool("auth");
@@ -905,6 +906,47 @@ describe("item UUID oracle", () => {
       },
     );
     expect(counts).toEqual({ notes: "1", readState: "1" });
+  });
+});
+
+describe("owner draft deletion", () => {
+  it("removes only selected drafts, cascades changesets, and returns blob keys", async () => {
+    const draft = await createItem({ status: "draft", title: "Delete me" });
+    const draftToKeep = await createItem({ status: "draft", title: "Keep me" });
+    const published = await createItem({ status: "published", title: "Published item" });
+    auditActions.push("briefing.delete");
+
+    const result = await deleteDrafts(ownerId, [
+      draft.slug,
+      published.slug,
+      "missing-draft",
+    ]);
+
+    expect(result.deleted.map((entry) => entry.slug)).toEqual([draft.slug]);
+    expect(result.skipped).toEqual([published.slug, "missing-draft"]);
+    expect(result.blobKeys).toContain(`items/${draft.slug}/c1/index.html`);
+    expect(result.blobKeys).toContain(`items/${draft.slug}/c1/assets/app.js`);
+
+    const remaining = await withRequestRole(
+      appPool,
+      { role: "authenticated", userId: ownerId },
+      async (client) => {
+        const items = await client.query<{ slug: string }>(
+          "select slug from public.items where slug = any($1::text[]) order by slug",
+          [[draft.slug, draftToKeep.slug, published.slug]],
+        );
+        return items.rows.map((row) => row.slug);
+      },
+    );
+    expect(remaining).toEqual([draftToKeep.slug, published.slug].sort());
+
+    const changesets = await migrateAsIngest((client) =>
+      client.query<{ count: string }>(
+        "select count(*)::text as count from public.changesets where item_id = $1",
+        [draft.itemId],
+      ),
+    );
+    expect(changesets.rows[0]!.count).toBe("0");
   });
 });
 

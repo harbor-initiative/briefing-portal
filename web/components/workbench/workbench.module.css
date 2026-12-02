@@ -1027,8 +1027,39 @@
 .draftsActions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: var(--space-2);
   margin-left: auto;
+}
+
+.deleteForm {
+  display: none;
+}
+
+.deleteConfirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--error) 38%, var(--border));
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--error) 8%, var(--surface));
+}
+
+.deleteConfirmText {
+  flex: 1 1 18rem;
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.deleteConfirmActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }
 
 .publishShort {
@@ -1113,8 +1144,8 @@
   }
 
   .draftsToolbar {
-    flex-wrap: nowrap;
-    gap: var(--space-1);
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
   }
 
   .draftsSelectAll {
@@ -1135,7 +1166,7 @@
   .draftsActions {
     flex: 0 0 auto;
     gap: var(--space-1);
-    margin-left: 0;
+    margin-left: auto;
   }
 
   .publishLabel {
