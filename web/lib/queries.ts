@@ -566,6 +566,75 @@ export async function archiveItem(userId: string, slug: string): Promise<void> {
   });
 }
 
+export type DraftDeletion = {
+  deleted: { slug: string; title: string }[];
+  skipped: string[];
+  blobKeys: string[];
+};
+
+/**
+ * Permanently remove selected drafts. Only rows that are still drafts are
+ * eligible; a concurrent publish or archive wins and is reported as skipped.
+ * All changesets and their dependent rows cascade from the item. Blob keys are
+ * returned so the caller can remove stored files after the transaction.
+ */
+export async function deleteDrafts(
+  userId: string,
+  slugs: string[],
+): Promise<DraftDeletion> {
+  const submitted = [...new Set(slugs)];
+  if (submitted.length === 0) return { deleted: [], skipped: [], blobKeys: [] };
+
+  return withUser(userId, async (client) => {
+    const rows = await client.query<{
+      id: string;
+      slug: string;
+      title: string;
+    }>(
+      `select i.id, i.slug, i.title
+         from items i
+        where i.slug = any($1::text[]) and i.status = 'draft'
+          and i.tombstoned_at is null
+        order by i.slug
+        for update of i`,
+      [submitted],
+    );
+    if (rows.rows.length === 0) {
+      return { deleted: [], skipped: submitted, blobKeys: [] };
+    }
+
+    const ids = rows.rows.map((row) => row.id);
+    const blobs = await client.query<{ blob_key: string }>(
+      `select distinct entry->>'blob_key' as blob_key
+         from public.changesets c
+         cross join lateral jsonb_array_elements(c.files) as entry
+        where c.item_id = any($1::uuid[])
+          and jsonb_typeof(entry) = 'object'
+          and entry ? 'blob_key'`,
+      [ids],
+    );
+
+    for (const row of rows.rows) {
+      await client.query("select app_log_access($1::uuid,'briefing.delete','app',$2::jsonb)", [
+        row.id,
+        JSON.stringify({ slug: row.slug }),
+      ]);
+    }
+    await client.query(
+      `delete from items
+        where id = any($1::uuid[]) and status = 'draft' and tombstoned_at is null`,
+      [ids],
+    );
+
+    const found = new Set(rows.rows.map((row) => row.slug));
+    return {
+      deleted: rows.rows.map((row) => ({ slug: row.slug, title: row.title })),
+      skipped: submitted.filter((slug) => !found.has(slug)),
+      blobKeys: blobs.rows.map((row) => row.blob_key).filter(Boolean),
+    };
+  });
+}
+
 export async function rollbackItem(
   userId: string,
   slug: string,

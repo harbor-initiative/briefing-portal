@@ -22,6 +22,10 @@ and do not promise upgrade compatibility.
 - Agent onboarding through an `AGENTS.md` entry contract and
   `docs/agent-guide.md`, covering the repository map, setup, database roles,
   seeding, the test matrix, deployment, troubleshooting, and licensing.
+- Workbench bulk deletion for drafts. Owners can select up to 50 drafts,
+  confirm permanently, and remove the item, all changesets, dependent notes,
+  reads, shares, collection pins, and stored files; published and archived
+  items are never touched.
 
 ### Fixed
 

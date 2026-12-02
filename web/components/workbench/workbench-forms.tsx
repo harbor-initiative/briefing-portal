@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Badge, Button, InlineError } from "@brief-portal/ui";
 import {
   answerAgentFormAction,
   archiveWorkbenchItemAction,
   decideApprovalAction,
+  deleteDraftsWorkbenchAction,
   markInboxHandledWorkbenchAction,
   publishDraftWorkbenchAction,
   publishDraftsWorkbenchAction,
@@ -83,8 +84,15 @@ type DraftOption = {
  */
 export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
   const [state, action, pending] = useActionState(publishDraftsWorkbenchAction, INITIAL);
+  const [deleteState, deleteAction, deletePending] = useActionState(
+    deleteDraftsWorkbenchAction,
+    INITIAL,
+  );
   const [selected, setSelected] = useState<string[]>([]);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const selectAllRef = useRef<HTMLInputElement>(null);
+  const deleteFormId = useId();
+  const busy = pending || deletePending;
 
   const selectedSet = new Set(selected);
   const selectedSlugs = drafts
@@ -97,7 +105,9 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
     if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected;
   }, [someSelected]);
 
+
   function toggle(slug: string, checked: boolean) {
+    setConfirmDelete(false);
     setSelected((current) =>
       checked
         ? current.includes(slug)
@@ -108,6 +118,7 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
   }
 
   function selectAll(checked: boolean) {
+    setConfirmDelete(false);
     setSelected(checked ? drafts.map((draft) => draft.slug) : []);
   }
 
@@ -120,7 +131,7 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
         <Badge tone="neutral">{drafts.length}</Badge>
       </div>
       <p className={styles.muted}>
-        Publish drafts together; the server re-checks each selection.
+        Publish or delete drafts together; the server re-checks each selection.
       </p>
       <form action={action} className={styles.draftsForm}>
         <div className={styles.draftsToolbar}>
@@ -130,7 +141,7 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
               type="checkbox"
               checked={allSelected}
               onChange={(event) => selectAll(event.currentTarget.checked)}
-              disabled={drafts.length === 0 || pending}
+              disabled={drafts.length === 0 || busy}
             />
             <span>Select all</span>
           </label>
@@ -141,17 +152,30 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setSelected([])}
-              disabled={selectedSlugs.length === 0 || pending}
+              onClick={() => {
+                setSelected([]);
+                setConfirmDelete(false);
+              }}
+              disabled={selectedSlugs.length === 0 || busy}
               style={{ minWidth: "var(--tap)", padding: "0 var(--space-2)" }}
             >
               Clear
             </Button>
             <Button
+              type="button"
+              variant="danger"
+              onClick={() => setConfirmDelete(true)}
+              disabled={selectedSlugs.length === 0 || busy}
+              style={{ padding: "0 var(--space-2)" }}
+              aria-label="Delete selected drafts"
+            >
+              Delete
+            </Button>
+            <Button
               type="submit"
               variant="primary"
               loading={pending}
-              disabled={selectedSlugs.length === 0 || pending}
+              disabled={selectedSlugs.length === 0 || busy}
               style={{ padding: "0 var(--space-3)" }}
               aria-label={pending ? "Publishing selected drafts" : "Publish selected"}
             >
@@ -164,9 +188,39 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
             </Button>
           </div>
         </div>
+        {confirmDelete ? (
+          <div className={styles.deleteConfirm} role="alert">
+            <p className={styles.deleteConfirmText}>
+              Permanently delete {selectedSlugs.length} selected{" "}
+              {selectedSlugs.length === 1 ? "draft" : "drafts"}? Their versions,
+              notes, reads, share links, and collection pins will be removed. This
+              cannot be undone.
+            </p>
+            <div className={styles.deleteConfirmActions}>
+              <Button
+                type="submit"
+                form={deleteFormId}
+                variant="danger"
+                loading={deletePending}
+                disabled={selectedSlugs.length === 0 || busy}
+              >
+                Delete permanently
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={() => setConfirmDelete(false)}
+                disabled={deletePending}
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <Feedback state={state} live />
+        <Feedback state={deleteState} live />
         {drafts.length === 0 ? (
-          <p className={styles.draftsEmpty}>No drafts are waiting to publish.</p>
+          <p className={styles.draftsEmpty}>No drafts are waiting.</p>
         ) : (
           <ul className={styles.draftsList}>
             {drafts.map((draft) => {
@@ -180,7 +234,7 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
                       value={draft.slug}
                       checked={checked}
                       onChange={(event) => toggle(draft.slug, event.currentTarget.checked)}
-                      disabled={pending}
+                      disabled={busy}
                     />
                     <span className={styles.draftMain}>
                       <span className={styles.draftTitle}>{draft.title}</span>
@@ -195,6 +249,11 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
             })}
           </ul>
         )}
+      </form>
+      <form id={deleteFormId} action={deleteAction} className={styles.deleteForm}>
+        {selectedSlugs.map((slug) => (
+          <input key={slug} type="hidden" name="slug" value={slug} />
+        ))}
       </form>
     </section>
   );
