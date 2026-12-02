@@ -1,6 +1,6 @@
 # Roadmap
 
-Briefing Portal is at `v0.1.0-rc.1`, a public preview. The portal runs no model; it is
+Briefing Portal is at `v0.1.0-rc.4`, a public preview. The portal runs no model; it is
 the self-hosted library where agent output becomes a reviewable, retrievable
 team record.
 
@@ -8,7 +8,7 @@ This file is the short version. The detailed outcome list, shipped inventory,
 and status definitions live in [docs/roadmap.md](docs/roadmap.md). The project
 does not publish delivery dates.
 
-## Current release: v0.1.0-rc.1
+## Current release: v0.1.0-rc.4
 
 The shipped product covers the full loop:
 

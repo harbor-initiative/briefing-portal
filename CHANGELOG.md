@@ -9,6 +9,42 @@ and do not promise upgrade compatibility.
 
 ## [Unreleased]
 
+## [0.1.0-rc.4] - 2026-12-02
+
+### Added
+
+- Workbench bulk deletion for drafts. Owners can select up to 50 drafts,
+  confirm permanently, and remove the item, all changesets, dependent notes,
+  reads, shares, collection pins, and stored files; published and archived
+  items are never touched.
+
+## [0.1.0-rc.3] - 2026-12-02
+
+### Fixed
+
+- The hosted demo theme control now works without an authenticated member,
+  persists through navigation and reloads in browser-local storage without
+  setting a cookie, and remains available in a compact form on phones and in
+  the reader.
+- Reader iframe sizing now fills the available scrollport instead of guessing
+  the bar height, and the mobile artifact banner stays compact, so interactive
+  artifacts do not spill past the viewport.
+- The public demo's mobile library uses a stacked card layout, the mobile nav
+  includes Collections, and search keeps both filter groups and a complete
+  helper message visible at 390px.
+- Resolved `system` to an explicit light/dark theme before handing HTML to the
+  sandboxed content origin, so page-specific dark styles apply on OS-dark hosts.
+- Repaired interactive artifact defects: consistent-hashing ring distribution
+  and readout math, dark/light contrast on several pages, clipped mobile
+  layouts, dead controls, and sandbox-safe SVG export fallbacks.
+
+## [0.1.0-rc.2] - 2026-12-02
+
+The second public preview: the hosted demo gains the adapted
+HTML-effectiveness corpus and a no-cookie theme bridge, the demo gets an
+operating runbook and file-backed seeder, and the repository gains an agent
+entry contract.
+
 ### Added
 
 - A file-backed demo corpus of 31 standalone HTML examples adapted from the
@@ -19,30 +55,17 @@ and do not promise upgrade compatibility.
 - A presentation-only theme bridge for original HTML: the reader passes its
   light, dark, or system appearance to sandboxed pages as an allowlisted query
   value, with no script bridge and no change to the static content CSP.
+- A hosted-demo operations path: a file-backed seeder that writes the adapted
+  corpus, its interactive flags, attribution, and collection pins idempotently,
+  plus a rebuild, postflight, monitoring, and rollback runbook in
+  `docs/demo-operations.md`.
 - Agent onboarding through an `AGENTS.md` entry contract and
   `docs/agent-guide.md`, covering the repository map, setup, database roles,
   seeding, the test matrix, deployment, troubleshooting, and licensing.
-- Workbench bulk deletion for drafts. Owners can select up to 50 drafts,
-  confirm permanently, and remove the item, all changesets, dependent notes,
-  reads, shares, collection pins, and stored files; published and archived
-  items are never touched.
-
-### Fixed
-
-- The hosted demo theme control now works without an authenticated member,
-  persists through navigation and reloads in browser-local storage without
-  setting a cookie, and remains available in a compact form on phones and in
-  the reader.
-- Reader iframe sizing now fills the available scrollport instead of guessing
-  the bar height, so interactive artifacts do not spill past the viewport.
-- The public demo's mobile library uses a stacked card layout, the mobile nav
-  includes Collections, and search keeps both filter groups and a complete
-  helper message visible at 390px.
-- Resolved `system` to an explicit light/dark theme before handing HTML to the
-  sandboxed content origin, so page-specific dark styles apply on OS-dark hosts.
-- Repaired interactive artifact defects: consistent-hashing ring distribution
-  and readout math, dark/light contrast on several pages, clipped mobile
-  layouts, dead controls, and sandbox-safe SVG export fallbacks.
+- A public launch surface: repository description, topics, social preview,
+  labels, discussion categories, security settings, and release notes for the
+  first external evaluation, with the README and documentation index as the
+  entry points.
 
 ## [0.1.0-rc.1] - 2026-12-02
 
@@ -198,5 +221,8 @@ production-readiness guarantee.
 - **No general importer.** The public tree ships a synthetic demo seed, not a
   migration tool for arbitrary document stores or earlier internal deployments.
 
-[Unreleased]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.1...HEAD
+[Unreleased]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.4...HEAD
+[0.1.0-rc.4]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.3...v0.1.0-rc.4
+[0.1.0-rc.3]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.2...v0.1.0-rc.3
+[0.1.0-rc.2]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.1...v0.1.0-rc.2
 [0.1.0-rc.1]: https://github.com/harbor-initiative/briefing-portal/releases/tag/v0.1.0-rc.1
