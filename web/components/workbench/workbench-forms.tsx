@@ -105,13 +105,9 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
     if (selectAllRef.current) selectAllRef.current.indeterminate = someSelected;
   }, [someSelected]);
 
-  useEffect(() => {
-    if (!deleteState.ok) return;
-    setSelected([]);
-    setConfirmDelete(false);
-  }, [deleteState.ok]);
 
   function toggle(slug: string, checked: boolean) {
+    setConfirmDelete(false);
     setSelected((current) =>
       checked
         ? current.includes(slug)
@@ -122,6 +118,7 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
   }
 
   function selectAll(checked: boolean) {
+    setConfirmDelete(false);
     setSelected(checked ? drafts.map((draft) => draft.slug) : []);
   }
 
@@ -155,7 +152,10 @@ export function DraftsBulkPanel({ drafts }: { drafts: DraftOption[] }) {
             <Button
               type="button"
               variant="ghost"
-              onClick={() => setSelected([])}
+              onClick={() => {
+                setSelected([]);
+                setConfirmDelete(false);
+              }}
               disabled={selectedSlugs.length === 0 || busy}
               style={{ minWidth: "var(--tap)", padding: "0 var(--space-2)" }}
             >
