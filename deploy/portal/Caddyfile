@@ -1,0 +1,45 @@
+{
+	# Public ACME account. Localhost names use Caddy's internal CA automatically;
+	# production names use automatic HTTPS with this contact address.
+	email {$ACME_EMAIL:admin@example.test}
+	admin off
+}
+
+# Real site addresses come from APP_HOST / CONTENT_HOST. A bare hostname (for
+# example portal.example.com) enables automatic HTTPS; *.localhost names use
+# Caddy's internal CA so the local stack stays usable over TLS.
+{$APP_HOST:app.localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# Cap API request bodies before they reach the app. The application still
+	# enforces its own per-route limits.
+	@api path /api/*
+	request_body @api {
+		max_size 12MB
+	}
+
+	reverse_proxy app:3000
+}
+
+# The cookieless content origin and the app origin both reach the same Next.js
+# process. The app routes by Host and emits the uniform content-host 404 for
+# every non-bundle path; Caddy must not keep a second response body.
+{$CONTENT_HOST:content.localhost} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}

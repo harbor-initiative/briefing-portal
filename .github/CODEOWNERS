@@ -1,0 +1,11 @@
+# Default owner for the repository. GitHub requests a review from the last
+# matching pattern, so later entries below take precedence.
+* @harbor-initiative
+
+# Maintainers review changes to security-sensitive and release surfaces.
+/.github/ @harbor-initiative/maintainers
+/db/ @harbor-initiative/maintainers
+/deploy/ @harbor-initiative/maintainers
+/web/lib/ @harbor-initiative/maintainers
+/web/proxy.ts @harbor-initiative/maintainers
+/LICENSE @harbor-initiative/maintainers

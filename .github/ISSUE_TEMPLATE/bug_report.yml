@@ -1,0 +1,129 @@
+name: Bug report
+description: Report a reproducible problem with a deployment of Briefing Portal.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a problem.
+
+        Before filing, search the existing issues and
+        [GitHub Discussions](https://github.com/harbor-initiative/briefing-portal/discussions)
+        to see whether the problem is already known. If you are unsure whether
+        something is expected behavior, ask in Discussions first.
+
+        **Do not report security vulnerabilities in a public issue.** Use
+        [private vulnerability reporting](https://github.com/harbor-initiative/briefing-portal/security/advisories/new)
+        instead.
+
+        **Redact before you paste.** Remove secrets, environment values,
+        database URLs, session cookies, capability keys, share links, email
+        addresses, and any private briefing content from logs, screenshots, and
+        reproduction steps.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: One or two sentences describing the problem.
+      placeholder: The reader shows a blank page when a briefing contains more than one PDF annotation.
+    validations:
+      required: true
+  - type: dropdown
+    id: deployment
+    attributes:
+      label: Deployment path
+      description: How is the instance running? This determines which logs and configuration matter.
+      options:
+        - Vercel with Neon Postgres and Vercel Blob
+        - Docker Compose (deploy/portal)
+        - Local development (pnpm dev)
+        - Other (describe in Environment)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: The release tag, image tag, or Git commit you are running. If you are unsure, run `git rev-parse --short HEAD` in your checkout or report the image tag from your Compose environment.
+      placeholder: v0.1.0-rc.1
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: |
+        Describe the environment without including secrets or private hostnames
+        if they are sensitive:
+        - Operating system and browser (including browser version) for the app and the content origin
+        - Node.js and pnpm versions for a local checkout
+        - PostgreSQL version
+        - Storage driver (`local` or Vercel Blob)
+        - Email delivery configuration (Resend or another provider)
+        - Whether you access the app and content origins on separate hostnames
+      placeholder: |
+        - OS: Ubuntu 24.04; browser: Firefox 133
+        - Node.js 22.13.0; pnpm 10.6.4
+        - PostgreSQL 17
+        - Storage: local
+        - Email: Resend
+        - Separate app and content origins: yes
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Provide the smallest deterministic sequence that reproduces the problem. Use synthetic content where possible and do not include private data.
+      placeholder: |
+        1. Sign in as the instance owner.
+        2. Create a changeset with two PDF annotations.
+        3. Publish the changeset and open the briefing in the reader.
+        4. Observe the reader body.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen, and why?
+      placeholder: Both annotations appear in the reader at their anchored positions.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include the exact error text if one is shown.
+      placeholder: The reader renders the briefing but only the first annotation is visible; no error is displayed.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs and diagnostics
+      description: |
+        Paste the relevant server, browser console, build, or container logs.
+        If no logs are available, say so and describe what you checked.
+
+        Redact secrets, tokens, cookies, database URLs, email addresses, and
+        private content before pasting. Do not attach a full `.env` file or a
+        database dump.
+      render: shell
+      placeholder: |
+        Relevant log lines, with secrets and private data removed.
+    validations:
+      required: true
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and Discussions and did not find this problem.
+          required: true
+        - label: I removed secrets, credentials, personal data, and private briefing content from this report.
+          required: true
+        - label: This report is not a security vulnerability; security issues go through private vulnerability reporting.
+          required: true

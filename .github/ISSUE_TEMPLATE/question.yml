@@ -1,0 +1,37 @@
+name: Question
+description: Ask a usage, setup, or design question when Discussions is unavailable.
+title: "[Question]: "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for questions that are not reproducible bugs or security
+        reports. Please search the docs and existing issues first.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: What are you trying to understand or decide?
+      placeholder: A concise question with the outcome you need.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Context
+      description: Deployment path, version, and what you have already tried.
+      placeholder: Version, deployment path, relevant logs with secrets redacted.
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched the documentation and existing issues.
+          required: true
+        - label: I removed secrets, private content, and personal data from this report.
+          required: true
+        - label: This is not a security vulnerability; security reports use the private channel in SECURITY.md.
+          required: true

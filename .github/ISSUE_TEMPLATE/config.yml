@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Documentation
+    url: https://github.com/harbor-initiative/briefing-portal/tree/main/docs
+    about: Read the getting-started, deployment, self-hosting, agent API, MCP, and troubleshooting guides.
+  - name: Questions and ideas
+    url: https://github.com/harbor-initiative/briefing-portal/discussions
+    about: Ask questions, share setups, and discuss ideas with the community before opening an issue.
+  - name: Report a security vulnerability
+    url: https://github.com/harbor-initiative/briefing-portal/security/advisories/new
+    about: Report vulnerabilities privately. Do not open a public issue for a security problem.

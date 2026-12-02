@@ -1,0 +1,12 @@
+/*
+ * The OS reduced-motion media query in globals.css always wins. This module
+ * adds the member's explicit "reduced" choice without touching global CSS.
+ */
+:global(html[data-motion="reduced"]) *,
+:global(html[data-motion="reduced"]) *::before,
+:global(html[data-motion="reduced"]) *::after {
+  scroll-behavior: auto !important;
+  transition-duration: 0.01ms !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}

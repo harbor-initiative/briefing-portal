@@ -1,0 +1,35 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "crons": [
+    {
+      "path": "/api/cron/cleanup",
+      "schedule": "0 * * * *"
+    },
+    {
+      "path": "/healthz",
+      "schedule": "*/15 * * * *"
+    }
+  ],
+  "functions": {
+    "app/api/cron/cleanup/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/cron/digest/route.ts": {
+      "maxDuration": 60
+    },
+    "app/api/cron/git/route.ts": {
+      "maxDuration": 300
+    },
+    "app/api/mcp/route.ts": {
+      "maxDuration": 60
+    },
+    "app/healthz/route.ts": {
+      "maxDuration": 10
+    },
+    "app/c/**/route.ts": {
+      "maxDuration": 30,
+      "memory": 1024
+    }
+  }
+}

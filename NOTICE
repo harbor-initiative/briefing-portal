@@ -1,0 +1,73 @@
+Briefing Portal
+Copyright 2026 Harbor Initiative
+
+This product includes software developed by Harbor Initiative and is
+distributed under the Apache License, Version 2.0. The full license text is in
+the LICENSE file.
+
+No third-party source code is vendored in this repository. Runtime and build
+dependencies are declared in web/package.json and pinned in web/pnpm-lock.yaml,
+and are fetched from their upstream registries under their own licenses. A
+container image or deployment built from this repository includes installed
+dependencies; those dependencies remain separate works under their respective
+licenses, and their license and notice files are preserved in the installed
+packages.
+
+Primary third-party components
+------------------------------
+
+The following components are used by the application and are licensed by their
+upstream projects. This list is an attribution summary, not a replacement for
+the license text shipped with each package.
+
+MIT License
+  - Next.js
+  - React and React DOM
+  - node-postgres (pg)
+  - marked
+  - sanitize-html
+  - tldts
+  - Zod
+  - qrcode
+  - Resend Node.js SDK
+  - SimpleWebAuthn (@simplewebauthn/browser and @simplewebauthn/server)
+  - Model Context Protocol TypeScript SDK (@modelcontextprotocol/sdk)
+  - tsx
+
+ISC License
+  - Auth.js / NextAuth.js (next-auth)
+  - @auth/pg-adapter
+
+Apache License 2.0
+  - @vercel/blob
+  - PDF.js (pdfjs-dist)
+
+SIL Open Font License 1.1
+  - Inter, Newsreader, Source Serif 4, Space Grotesk, and IBM Plex Mono font
+    files distributed through Fontsource
+
+Build and test tooling
+----------------------
+
+TypeScript and Playwright are used under the Apache License 2.0. ESLint, Vitest,
+and the remaining development tooling are used under their respective upstream
+licenses. Development tooling is not part of the runtime distribution.
+
+External runtime prerequisites
+------------------------------
+
+The deployment examples reference PostgreSQL 17 (PostgreSQL License), Caddy
+(Apache License 2.0), Node.js (MIT License), and container images from their
+publishers. These are installed or pulled separately and are not included in
+this repository.
+
+Trademark notice
+----------------
+
+The names "Harbor Initiative" and "Briefing Portal", and their associated logos
+and visual identifiers, are project identifiers used by Harbor Initiative. The
+Apache License 2.0 does not grant trademark or brand rights. See GOVERNANCE.md
+for the project's trademark and brand boundary.
+
+This NOTICE is provided for attribution and does not modify the terms of the
+Apache License 2.0.

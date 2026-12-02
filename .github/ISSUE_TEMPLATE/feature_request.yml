@@ -1,0 +1,62 @@
+name: Feature request
+description: Propose a capability or change for Briefing Portal.
+title: "[Feature]: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement.
+
+        Please describe the problem and the outcome you need, not a speculative
+        implementation. Maintainers will work out the design with you, including
+        how it fits row-level security, the content origin, and the deployment
+        paths.
+
+        Search the existing issues and
+        [GitHub Discussions](https://github.com/harbor-initiative/briefing-portal/discussions)
+        first. Open-ended questions and early ideas belong in Discussions.
+        Security vulnerabilities must go through
+        [private vulnerability reporting](https://github.com/harbor-initiative/briefing-portal/security/advisories/new),
+        not this form.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, what blocks you today, and who experiences it? Include how often it comes up and what you do instead.
+      placeholder: Our team publishes weekly briefings, but reviewers cannot tell which changesets are still waiting for approval without opening each briefing.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe the observable result you need. Focus on behavior and workflow, not on a particular implementation.
+      placeholder: A reviewer can see all changesets awaiting their approval from one place and open each one directly.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: What workarounds, existing features, or other tools have you tried? What falls short?
+      placeholder: We currently keep a separate spreadsheet of pending changesets, but it goes stale and duplicates the portal state.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Anything else that would help maintainers understand the request, such as deployment path, team size, accessibility needs, or related issues. Do not include secrets or private content.
+    validations:
+      required: false
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and Discussions for this request.
+          required: true
+        - label: This request contains no secrets, credentials, personal data, or private briefing content.
+          required: true

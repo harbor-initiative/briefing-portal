@@ -1,0 +1,167 @@
+# Changelog
+
+All notable changes to Briefing Portal are recorded here.
+
+The format follows [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/),
+and the project uses [Semantic Versioning](https://semver.org/). Before 1.0.0,
+minor releases may include breaking changes. Pre-release tags are not stable
+and do not promise upgrade compatibility.
+
+## [Unreleased]
+
+## [0.1.0-rc.1] - 2026-12-02
+
+The first public preview of Briefing Portal: a self-hosted library for agent
+output, with a human review path and a scoped agent API. This is a release
+candidate intended for evaluation, self-hosting, and feedback. It is not a
+production-readiness guarantee.
+
+### Added
+
+#### Library and reading
+
+- An index-first library for reports, decks, diagrams, tools, code reviews,
+  design systems, explainers, data, letters, answers, and other agent output,
+  with index and shelf views, categories, facets, sorting, and saved views.
+- Full-text search with filters and a keyboard command palette, backed by
+  PostgreSQL search rather than an external search service.
+- A **Today** surface for continuing reading, recently read items, pinned views,
+  collections, and recent annotations.
+- A reader for semantic HTML and Markdown documents, PDFs, CSV and TSV data,
+  audio, and video, with download fallbacks for other file types.
+- Block-level annotations and notes for semantic documents, page notes for PDFs,
+  and reading-progress tracking.
+- Private and member-visible collections that combine a saved filter with an
+  ordered set of pinned items.
+- Account-level appearance preferences, including theme, material, motion, and
+  index density, with an installable app shell and an opt-in cache for recent
+  reader pages on the current device.
+- An extractive **Ask** surface that answers only from matching readable
+  passages and cites its sources. The portal does not generate text with a
+  model.
+
+#### Agent access
+
+- Owner-created agent keys with scoped authority for reading, the published
+  library, content, assets, publishing, sharing, notifications, the inbox, and
+  interactive content.
+- Agent keys stored as SHA-256 hashes, displayed once at creation, and subject
+  to expiry, revocation, deploy gates, and per-key rate limits.
+- A versioned REST API with an OpenAPI document, idempotent writes, structured
+  errors, and audit logging.
+- An MCP Streamable HTTP endpoint at `/api/mcp` that wraps the REST surface for
+  briefing, asset, publish, share, pattern, inbox, request, approval, and run
+  operations.
+- Immutable changesets with content-addressed files and provenance fields for
+  run, model, prompt hash, and pattern. Updates use compare-and-swap and can be
+  rolled back.
+- A draft-first workflow: agents can write changesets without publishing, and a
+  human decides when an item becomes part of the library.
+- Agent runs and append-only run events, structured clarification forms,
+  cited answers, and interactive artifacts isolated behind an explicit scope.
+
+#### Workbench and review
+
+- A Workbench inbox for agent requests, handoffs, drafts, pending approvals, and
+  failed Git projections.
+- Review surfaces for changeset diffs, publish or request-changes decisions,
+  bulk draft handling, and handling inbox events.
+- A Pattern Studio with runnable HTML patterns, versioned manifests, theme
+  materials, previews, and create-from-pattern flows for agents.
+- Optional Git projection of changesets to a local bare repository or GitHub,
+  with retryable failures, commit trailers, and a durable record outside the
+  read path.
+
+#### Sharing and administration
+
+- Scoped, expiring, revocable share links. Only a hash of each token is stored,
+  and content access is served through short-lived capability tokens.
+- A one-time setup flow that checks the database, storage, email, and content
+  origin before creating the owner and instance settings.
+- Owner and member roles, an exact-email allowlist, and a single allowed email
+  domain, managed in **Admin → Access**.
+- WebAuthn passkey registration and sign-in alongside email magic links.
+- Owner operations for agent keys, approval policy, audit activity, storage and
+  database health, and deployment gate records.
+- White-label instance branding through setup and design tokens, including
+  multiple reading materials and light, dark, and system themes.
+
+#### Deployment and operations
+
+- A Next.js 16 App Router application with React Server Components, a
+  workspace design-system package, and PostgreSQL 17 migrations through
+  `0016_allowed_emails.sql`.
+- A Vercel deployment path using Neon Postgres, private Vercel Blob storage,
+  Resend for magic links, and Vercel Cron for cleanup and maintenance.
+- A Docker Compose path with Caddy TLS, one-shot role bootstrap and migration
+  services, a read-only application container, and a cron sidecar.
+- A synthetic, idempotent demo seed for local evaluation, restricted to local
+  storage and unavailable in production mode.
+- A separate hosted read-only public demo using `PUBLIC_DEMO`, with a dedicated
+  database and private Blob store, synthetic content, no sign-in, no email, no
+  agent keys, and no writable routes.
+- Health endpoints, a deployment smoke script, a migration runner with an
+  advisory lock, and documentation for setup, deployment, security, content
+  isolation, the agent API, MCP, and troubleshooting.
+
+### Security
+
+- PostgreSQL row-level security is the data boundary. Application queries run as
+  a non-superuser, non-`BYPASSRLS` runtime role with transaction-local user
+  identity; a separate role serves Auth.js.
+- Unreadable or unknown content returns the same not-found response, avoiding a
+  catalogue oracle.
+- Original and script-capable HTML is served only from a separate cookieless
+  content origin. The app origin's `frame-src` is restricted to that origin, and
+  content responses use a sandboxing CSP.
+- Host-rendered documents pass through HTML sanitization. Every served file
+  passes MIME allowlists, path checks, and download fallbacks; script-capable
+  HTML is sandboxed on the content origin, which never receives app session
+  cookies.
+- Agent keys and share links are stored as hashes. Share links are scoped,
+  expiring, revocable, and audited; closing the agent gate revokes outstanding
+  agent-minted content tokens.
+- Login, bearer failures, and agent operations are rate-limited. Agent writes
+  use idempotency reservations and bounded request bodies.
+- Production admission requires email sign-in and rejects consumer mailbox
+  domains outside demo mode; passkeys can be added after an account exists.
+  There is no anonymous owner or password fallback.
+
+### Known limitations in 0.1.0-rc.1
+
+- **Pre-release interfaces.** The public API, database schema, environment
+  contract, and documented behavior may change before 0.1.0. Pre-release tags
+  do not promise upgrade compatibility.
+- **Single-tenant by design.** One instance serves one organization. There is no
+  shared multi-tenancy, tenant billing, SSO/SAML/SCIM, or custom role system.
+- **Instance-wide reading.** Every active member can read every published item.
+  The product does not provide per-document reader permissions; use separate
+  instances or share links where that boundary matters.
+- **Authentication dependencies.** Auth.js is pinned at the
+  `5.0.0-beta.32` release. Production magic links require Resend and a verified
+  sender domain. Local demo mode is local-only, is ignored when `NODE_ENV` is
+  `production`, and is not a way to run a public anonymous instance. The
+  separate hosted demo uses the production-safe, read-only `PUBLIC_DEMO`
+  contract with synthetic data, no sign-in, no email, and no agent keys.
+- **No model in the portal.** Ask is extractive and citation-bound. The project
+  does not provide a chatbot, model hosting, embeddings, or generative RAG.
+  Agent features require an external agent or MCP client.
+- **Content conversion is best effort.** DOCX and PPTX previews require
+  LibreOffice on the ingest host; Vercel cannot run that converter. Spreadsheet
+  previews require a CSV derivative in the bundle. Other formats are downloads.
+- **Storage and recovery.** The web app supports local disk or private Vercel
+  Blob storage only; it does not include an S3 driver. Backup, retention, and
+  disaster recovery are operator responsibilities. The project does not provide
+  a managed backup service, high availability, or a control plane.
+- **Deployment is not one-click.** Vercel requires external Neon, Blob, Resend,
+  and DNS resources. The Docker path requires a populated environment file,
+  PostgreSQL, and trusting Caddy's internal CA for local HTTPS.
+- **No regulated-data certification.** Do not use the portal for controlled
+  unclassified information (CUI) or regulated data without an independent
+  assessment and the operator's own controls. The project makes no compliance
+  certification.
+- **No general importer.** The public tree ships a synthetic demo seed, not a
+  migration tool for arbitrary document stores or earlier internal deployments.
+
+[Unreleased]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.1...HEAD
+[0.1.0-rc.1]: https://github.com/harbor-initiative/briefing-portal/releases/tag/v0.1.0-rc.1

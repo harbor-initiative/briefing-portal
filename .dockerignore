@@ -1,0 +1,41 @@
+# Version control and repository metadata.
+.git
+.gitignore
+.github
+
+# Documentation, reference material and examples are not part of the image.
+docs
+reference
+examples
+
+# Local environment files and secrets. The image build supplies its own
+# build-time placeholders; runtime values are injected by the platform.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Installed dependencies and generated build output are recreated in the
+# image. This covers .next, .next-content and the .next-http-* test builds.
+**/node_modules
+**/.next*
+**/.turbo
+**/.data
+**/.vercel
+
+# Test and coverage output.
+web/test-results
+web/playwright-report
+web/blob-report
+web/.playwright
+web/coverage
+**/*.tsbuildinfo
+
+# OS, editor and log noise.
+**/.DS_Store
+**/Thumbs.db
+**/Desktop.ini
+**/._*
+**/*.log
+
+# Keep db/ in the build context, including db/migrations: the Dockerfile
+# copies db/migrations and the migration runner applies every file in it.

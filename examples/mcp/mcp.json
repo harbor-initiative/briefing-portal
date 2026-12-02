@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "brief-portal": {
+      "type": "http",
+      "url": "${APP_ORIGIN}/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${AGENT_KEY}"
+      }
+    }
+  }
+}

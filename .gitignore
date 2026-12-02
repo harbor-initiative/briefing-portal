@@ -1,0 +1,43 @@
+# Environment files. Keep the templates; never commit real values.
+.env
+.env.*
+!.env.example
+
+# Next.js dependencies, builds and local state.
+web/node_modules/
+web/packages/*/node_modules/
+web/.next*/
+web/.data/
+web/.vercel/
+web/next-env.d.ts
+web/**/*.tsbuildinfo
+web/AGENTS.md
+
+# Playwright and coverage output.
+web/test-results/
+web/playwright-report/
+web/blob-report/
+web/.playwright/
+web/coverage/
+
+# Vercel CLI state at the repository root.
+.vercel/
+
+# OS noise.
+.DS_Store
+Thumbs.db
+Desktop.ini
+._*
+
+# Editor noise.
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Logs.
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*

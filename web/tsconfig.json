@@ -1,0 +1,55 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "es2022"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "strict": true,
+    "noEmit": true,
+    "esModuleInterop": true,
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "jsx": "react-jsx",
+    "incremental": true,
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
+    "paths": {
+      "@/*": [
+        "./*"
+      ]
+    }
+  },
+  "include": [
+    "next-env.d.ts",
+    "**/*.ts",
+    "**/*.tsx",
+    ".next/types/**/*.ts",
+    ".next/dev/types/**/*.ts",
+    ".next-content/types/**/*.ts",
+    ".next-content/dev/types/**/*.ts",
+    ".next-http-share/types/**/*.ts",
+    ".next-http-share/dev/types/**/*.ts",
+    ".next-http-agent/types/**/*.ts",
+    ".next-http-agent/dev/types/**/*.ts",
+    ".next-http-security/types/**/*.ts",
+    ".next-http-security/dev/types/**/*.ts",
+    ".next-http-mcp/types/**/*.ts",
+    ".next-http-mcp/dev/types/**/*.ts",
+    ".next-http-gate/types/**/*.ts",
+    ".next-http-gate/dev/types/**/*.ts",
+    ".next-http-passkeys/types/**/*.ts",
+    ".next-http-passkeys/dev/types/**/*.ts"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

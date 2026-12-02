@@ -1,0 +1,81 @@
+{
+  "name": "brief-portal-web",
+  "version": "0.1.0-rc.1",
+  "private": true,
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/harbor-initiative/briefing-portal.git"
+  },
+  "homepage": "https://github.com/harbor-initiative/briefing-portal#readme",
+  "bugs": {
+    "url": "https://github.com/harbor-initiative/briefing-portal/issues"
+  },
+  "type": "module",
+  "packageManager": "pnpm@10.6.4",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "dev:content": "NEXT_DIST_DIR=.next-content next dev -p 3001",
+    "content": "NEXT_DIST_DIR=.next-content next start -p 3001",
+    "build": "next build",
+    "build:content": "NEXT_DIST_DIR=.next-content next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run --exclude 'tests/harness/**' --exclude 'tests/db/**' --exclude 'tests/http/**' --exclude 'tests/agent/**'",
+    "test:db": "vitest run tests/db tests/harness/db.smoke.test.ts --no-file-parallelism",
+    "test:http": "vitest run tests/http tests/harness/http.smoke.test.ts",
+    "test:agent": "vitest run tests/agent",
+    "test:perf": "tsx tests/perf/search.bench.ts",
+    "test:e2e": "playwright test",
+    "test:all": "pnpm test && ./scripts/test-db.sh -- sh -c 'pnpm test:db && pnpm test:http && pnpm test:agent && pnpm test:e2e'",
+    "migrate": "tsx scripts/migrate.ts",
+    "mint-link": "tsx scripts/mint-link.ts",
+    "seed": "tsx scripts/seed-patterns.ts",
+    "seed:demo": "tsx scripts/seed-demo.ts",
+    "seed:public-demo": "tsx scripts/seed-public-demo.ts"
+  },
+  "dependencies": {
+    "@auth/pg-adapter": "1.11.3",
+    "@brief-portal/ui": "workspace:*",
+    "@fontsource-variable/inter": "5.3.0",
+    "@fontsource-variable/newsreader": "5.3.0",
+    "@fontsource-variable/source-serif-4": "5.3.1",
+    "@fontsource-variable/space-grotesk": "5.3.0",
+    "@fontsource/ibm-plex-mono": "5.3.0",
+    "@simplewebauthn/browser": "9.0.1",
+    "@simplewebauthn/server": "9.0.3",
+    "@vercel/blob": "2.9.0",
+    "marked": "18.4.0",
+    "next": "16.4.6",
+    "next-auth": "5.0.0-beta.32",
+    "pg": "8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "resend": "6.41.0",
+    "sanitize-html": "2.18.2",
+    "tldts": "7.0.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "@playwright/test": "1.65.1",
+    "@types/node": "24.10.1",
+    "@types/pg": "8.15.6",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@types/sanitize-html": "2.16.0",
+    "eslint": "9.39.1",
+    "eslint-config-next": "16.4.6",
+    "pdfjs-dist": "6.5.438",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

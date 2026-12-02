@@ -1,0 +1,457 @@
+name: CI
+
+# Required checks: web (install, typecheck, lint, unit), database (Postgres 17
+# with bootstrap, migrations and DB tests; the search benchmark is a signal),
+# http (HTTP + agent), e2e (a production build with Playwright Chromium/WebKit/
+# Firefox) and build-start (production `next build` + `next start` smoke).
+# "required" gates all five; configure it as the required status check in
+# branch protection. Nothing here deploys and no real credential is present:
+# every DSN and token is a local-scratch placeholder from db/bootstrap.sql or
+# an explicitly fake CI value.
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+  PNPM_VERSION: "10.6.4"
+
+jobs:
+  web:
+    name: web / install, typecheck, lint, unit
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Unit
+        run: pnpm test
+
+  database:
+    name: database / postgres 17 + rls
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: brief_portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d brief_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://app_runtime:app@127.0.0.1:5432/brief_portal
+      AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
+      MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply bootstrap
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql -v ON_ERROR_STOP=1
+          "postgres://postgres:postgres@127.0.0.1:5432/brief_portal"
+          -f db/bootstrap.sql
+      - name: Apply migrations in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          migrations=()
+          for candidate in db/migrations/*.sql; do
+            case "${candidate}" in
+              *_down.sql|*.down.sql) echo "skipping rollback ${candidate}"; continue ;;
+            esac
+            migrations+=("${candidate}")
+          done
+          (( ${#migrations[@]} > 0 )) || { echo "no forward migrations" >&2; exit 1; }
+          for migration in "${migrations[@]}"; do
+            echo "applying ${migration}"
+            PGPASSWORD=migrate psql -v ON_ERROR_STOP=1 \
+              "postgres://migrator:migrate@127.0.0.1:5432/brief_portal" \
+              -f "${migration}"
+          done
+      - name: Database, RLS, idempotency and concurrency tests
+        working-directory: web
+        run: pnpm test:db
+      - name: Search p95 benchmark (5k items, 150ms budget; signal only)
+        working-directory: web
+        shell: bash
+        # GitHub runner performance varies; the benchmark is an artifact and a
+        # signal, not a release gate. Correctness gates remain blocking.
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          pnpm test:perf 2>&1 | tee ../search-bench.log
+      - name: Upload search benchmark log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: search-bench
+          path: search-bench.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  http:
+    name: http + agent / local next server
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: brief_portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d brief_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://app_runtime:app@127.0.0.1:5432/brief_portal
+      AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
+      MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply bootstrap
+        working-directory: .
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql -v ON_ERROR_STOP=1
+          "postgres://postgres:postgres@127.0.0.1:5432/brief_portal"
+          -f db/bootstrap.sql
+      - name: Apply migrations in order
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          migrations=()
+          for candidate in db/migrations/*.sql; do
+            case "${candidate}" in
+              *_down.sql|*.down.sql) echo "skipping rollback ${candidate}"; continue ;;
+            esac
+            migrations+=("${candidate}")
+          done
+          (( ${#migrations[@]} > 0 )) || { echo "no forward migrations" >&2; exit 1; }
+          for migration in "${migrations[@]}"; do
+            echo "applying ${migration}"
+            PGPASSWORD=migrate psql -v ON_ERROR_STOP=1 \
+              "postgres://migrator:migrate@127.0.0.1:5432/brief_portal" \
+              -f "${migration}"
+          done
+      - name: HTTP tests
+        run: pnpm test:http -- --no-file-parallelism
+      - name: Agent end-to-end test
+        run: pnpm test:agent
+
+  e2e:
+    name: e2e / playwright
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: brief_portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d brief_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      PLAYWRIGHT_BASE_URL: http://127.0.0.1:3100
+      PLAYWRIGHT_PORT: "3100"
+      APP_ORIGIN: http://127.0.0.1:3100
+      CONTENT_ORIGIN: http://content.localhost:3100
+      AUTH_URL: http://127.0.0.1:3100
+      AUTH_TRUST_HOST: "true"
+      # Local placeholders only; these are not secrets and unlock nothing.
+      AUTH_SECRET: e2e-only-not-a-secret-32-bytes-long
+      AUTH_RESEND_KEY: e2e-only
+      EMAIL_FROM: e2e@brief-portal.test
+      INSTANCE_SETUP_TOKEN: e2e-only-setup-token
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_ROOT: ./.data/e2e-content
+      DATABASE_URL: postgres://app_runtime:app@127.0.0.1:5432/brief_portal
+      AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
+      MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        working-directory: web
+        run: pnpm install --frozen-lockfile
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply bootstrap
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql -v ON_ERROR_STOP=1
+          "postgres://postgres:postgres@127.0.0.1:5432/brief_portal"
+          -f db/bootstrap.sql
+      - name: Apply migrations in order
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          migrations=()
+          for candidate in db/migrations/*.sql; do
+            case "${candidate}" in
+              *_down.sql|*.down.sql) echo "skipping rollback ${candidate}"; continue ;;
+            esac
+            migrations+=("${candidate}")
+          done
+          (( ${#migrations[@]} > 0 )) || { echo "no forward migrations" >&2; exit 1; }
+          for migration in "${migrations[@]}"; do
+            echo "applying ${migration}"
+            PGPASSWORD=migrate psql -v ON_ERROR_STOP=1 \
+              "postgres://migrator:migrate@127.0.0.1:5432/brief_portal" \
+              -f "${migration}"
+          done
+      - name: Install browsers
+        working-directory: web
+        run: pnpm exec playwright install --with-deps chromium webkit firefox
+      - name: Browser tests
+        working-directory: web
+        run: pnpm test:e2e
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            web/playwright-report/
+            web/test-results/
+          retention-days: 7
+
+  build-start:
+    name: build / production start + health
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: brief_portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d brief_portal"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      # Production-format placeholders. They satisfy the boot assertions and
+      # unlock nothing: no DNS, mail or storage account is involved.
+      APP_ORIGIN: https://app.brief-portal.test
+      CONTENT_ORIGIN: https://content.brief-content.test
+      AUTH_URL: https://app.brief-portal.test
+      AUTH_TRUST_HOST: "true"
+      AUTH_SECRET: ci-build-start-secret-0123456789abcdef-ghijkl
+      AUTH_RESEND_KEY: ci-build-start-resend-key
+      EMAIL_FROM: ci@brief-portal.test
+      INSTANCE_SETUP_TOKEN: ci-build-start-setup-token-0123456789abcdef
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_ROOT: ./.data/ci-build-content
+      DATABASE_URL: postgres://app_runtime:app@127.0.0.1:5432/brief_portal
+      AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
+      MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
+      NEXT_TELEMETRY_DISABLED: "1"
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: ${{ env.PNPM_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Apply bootstrap
+        working-directory: .
+        env:
+          PGPASSWORD: postgres
+        run: >-
+          psql -v ON_ERROR_STOP=1
+          "postgres://postgres:postgres@127.0.0.1:5432/brief_portal"
+          -f db/bootstrap.sql
+      - name: Apply migrations in order
+        working-directory: .
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          migrations=()
+          for candidate in db/migrations/*.sql; do
+            case "${candidate}" in
+              *_down.sql|*.down.sql) echo "skipping rollback ${candidate}"; continue ;;
+            esac
+            migrations+=("${candidate}")
+          done
+          (( ${#migrations[@]} > 0 )) || { echo "no forward migrations" >&2; exit 1; }
+          for migration in "${migrations[@]}"; do
+            echo "applying ${migration}"
+            PGPASSWORD=migrate psql -v ON_ERROR_STOP=1 \
+              "postgres://migrator:migrate@127.0.0.1:5432/brief_portal" \
+              -f "${migration}"
+          done
+      - name: Build production bundle
+        run: pnpm build
+      - name: Start production server and smoke /login + /healthz
+        shell: bash
+        run: |
+          set -euo pipefail
+          log=next-start.log
+          rm -f "$log"
+          NODE_ENV=production node node_modules/next/dist/bin/next start -p 3210 -H 127.0.0.1 >"$log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          ready=0
+          for attempt in $(seq 1 90); do
+            if curl -fsS --max-time 5 -o /dev/null http://127.0.0.1:3210/login; then
+              ready=1
+              break
+            fi
+            if ! kill -0 "$server_pid" 2>/dev/null; then
+              echo "production server exited during startup" >&2
+              cat "$log" >&2
+              exit 1
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            echo "production server did not answer /login within 90s" >&2
+            cat "$log" >&2
+            exit 1
+          fi
+
+          login_status=$(curl -sS --max-time 10 -o /tmp/ci-login.html -w '%{http_code}' http://127.0.0.1:3210/login)
+          test "$login_status" = "200"
+          grep -q "Sign in" /tmp/ci-login.html
+
+          health_status=$(curl -sS --max-time 10 -o /tmp/ci-health.json -w '%{http_code}' http://127.0.0.1:3210/healthz)
+          test "$health_status" = "200"
+          grep -q '"ok":true' /tmp/ci-health.json
+
+          echo "production smoke ok: /login=$login_status /healthz=$health_status"
+      - name: Upload production start log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-start-log
+          path: web/next-start.log
+          retention-days: 7
+          if-no-files-found: ignore
+
+  required:
+    name: required
+    if: always()
+    needs:
+      - web
+      - database
+      - http
+      - e2e
+      - build-start
+    runs-on: ubuntu-latest
+    env:
+      WEB_RESULT: ${{ needs.web.result }}
+      DATABASE_RESULT: ${{ needs.database.result }}
+      HTTP_RESULT: ${{ needs.http.result }}
+      E2E_RESULT: ${{ needs.e2e.result }}
+      BUILD_START_RESULT: ${{ needs['build-start'].result }}
+    steps:
+      - name: Every required job must have succeeded
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'web=%s database=%s http=%s e2e=%s build-start=%s\n' \
+            "$WEB_RESULT" "$DATABASE_RESULT" "$HTTP_RESULT" "$E2E_RESULT" "$BUILD_START_RESULT"
+          for result in "$WEB_RESULT" "$DATABASE_RESULT" "$HTTP_RESULT" "$E2E_RESULT" "$BUILD_START_RESULT"; do
+            [[ "$result" == "success" ]] || { echo "a required job did not succeed" >&2; exit 1; }
+          done

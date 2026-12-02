@@ -1,0 +1,36 @@
+/*
+ * The application palette lives on `--bg`, `--surface`, `--fg` and friends.
+ * The shared UI primitives read the `--bp-*` tokens; this bridge maps them to
+ * the active material so primitives follow light/dark without duplicating the
+ * material palettes from globals.css.
+ */
+:global(html[data-material][data-theme]) {
+  --bp-color-bg: var(--bg);
+  --bp-color-surface: var(--surface);
+  --bp-color-surface-2: var(--surface-2);
+  --bp-color-surface-3: var(--surface-3, color-mix(in srgb, var(--fg) 7%, var(--surface-2)));
+  --bp-color-fg: var(--fg);
+  --bp-color-muted: var(--muted);
+  --bp-color-border: var(--border);
+  --bp-color-border-strong: var(--border-strong, color-mix(in srgb, var(--fg) 26%, var(--border)));
+  --bp-color-accent: var(--accent);
+  --bp-color-accent-fg: var(--accent-fg);
+  --bp-color-accent-soft: var(--accent-soft);
+  --bp-color-accent-2: var(--accent-2, var(--warning));
+  --bp-color-success: var(--success);
+  --bp-color-success-soft: color-mix(in srgb, var(--success) 16%, var(--surface));
+  --bp-color-warning: var(--warning);
+  --bp-color-warning-soft: color-mix(in srgb, var(--warning) 16%, var(--surface));
+  --bp-color-error: var(--error);
+  --bp-color-error-soft: color-mix(in srgb, var(--error) 16%, var(--surface));
+  --bp-color-focus: var(--accent);
+  --bp-color-on-error: var(--accent-fg);
+  --bp-color-overlay: color-mix(in srgb, var(--fg) 44%, transparent);
+  --bp-font-reading: var(--font-reading, "Newsreader Variable", Georgia, serif);
+  --bp-shadow-1: var(--shadow-1, 0 1px 2px rgb(0 0 0 / 0.06));
+  --bp-shadow-2: var(--shadow-2, 0 8px 24px rgb(0 0 0 / 0.1));
+  --bp-shadow-3: var(--shadow-3, 0 24px 64px rgb(0 0 0 / 0.24));
+  --bp-shadow-raise: var(--shadow-1, 0 1px 2px rgb(0 0 0 / 0.06));
+  --bp-shadow-overlay: var(--shadow-3, 0 24px 64px rgb(0 0 0 / 0.24));
+  --bp-focus-ring: var(--bp-focus-width, 2px) solid var(--accent);
+}
