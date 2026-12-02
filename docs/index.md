@@ -4,7 +4,7 @@ Briefing Portal is the self-hosted library for agent output. Agents submit
 drafts with provenance; people review, publish, and retrieve them later. The
 portal runs no model.
 
-Status: **public preview, v0.1.0-rc.1**. The docs describe the repository as it is,
+Status: **public preview, v0.1.0-rc.4**. The docs describe the repository as it is,
 including the parts that are not one-click.
 
 Start with the path that matches what you are doing.
@@ -91,6 +91,8 @@ Use this path if you are a coding agent changing the code or documentation.
 3. [Development](development.md) — commands, CI, content contract, and coding
    conventions.
 4. [Contributing](contributing.md) — local workflow, review, DCO, and policy.
+5. [Repository sync](repo-sync.md) — public release flow and the downstream
+   private `master` sync.
 
 ## All public documents
 
@@ -116,6 +118,7 @@ Use this path if you are a coding agent changing the code or documentation.
 | [Use cases](use-cases.md) | Fictional team scenarios that show the loop |
 | [Troubleshooting](troubleshooting.md) | Setup, email, storage, content-origin, migration, and Docker failures |
 | [Contributing](contributing.md) | Local workflow, coding standards, tests, and review |
+| [Repository sync](repo-sync.md) | Public pull request, tag, and downstream private `master` sync |
 | [Development](development.md) | Repository layout, commands, test matrix, and content contract |
 | [Operations](operations.md) | Health, cron, Git projection, storage, backup expectations, and rollback |
 | [Upgrade](upgrade.md) | Versioning, migrations, backups, and rollback |

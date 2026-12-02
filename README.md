@@ -238,7 +238,7 @@ Start with [`docs/agent-api.md`](docs/agent-api.md) and [`docs/mcp.md`](docs/mcp
 
 ## Roadmap
 
-`v0.1.0-rc.1` is a public preview: the library, reader, changesets, Workbench, agent
+`v0.1.0-rc.4` is a public preview: the library, reader, changesets, Workbench, agent
 REST/MCP surface, content isolation, Vercel path, and Compose path are present.
 Near-term work is about operational depth and import ergonomics, not a new
 product category. The outcome-level roadmap is in
