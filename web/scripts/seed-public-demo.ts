@@ -527,7 +527,8 @@ async function main(): Promise<void> {
   const items = DEMO_ITEMS.map(prepareItem);
   const fileCount = items.reduce((total, item) => total + item.files.length, 0);
   const semanticCount = items.filter((item) => item.contentKind === "semantic").length;
-  const legacyCount = items.length - semanticCount;
+  const interactiveCount = items.filter((item) => item.interactive).length;
+  const legacyCount = items.length - semanticCount - interactiveCount;
 
   console.log(`Public demo seed target (redacted): instance "${instance}"`);
   console.log(`  auth database: ${redactDatabaseUrl(authUrl)}`);
@@ -555,7 +556,8 @@ async function main(): Promise<void> {
   await seedSettings(migrateUrl, instance, origin);
 
   console.log(
-    `Seeded ${items.length} demo items (${semanticCount} semantic, ${legacyCount} legacy) ` +
+    `Seeded ${items.length} demo items (${semanticCount} semantic, ` +
+      `${interactiveCount} interactive, ${legacyCount} legacy) ` +
       `and ${fileCount} files, owned by the synthetic demo owner.`,
   );
   console.log(

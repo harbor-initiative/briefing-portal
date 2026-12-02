@@ -1,9 +1,11 @@
 /**
  * Shared mechanics for the local and public demo seeders.
  *
- * Everything here writes synthetic content from `demo-content.ts`. The
- * catalogue rows, IDs and storage keys are fixed, so both seeders are
- * idempotent: rerunning updates the same rows and overwrites the same keys.
+ * Everything here writes synthetic content from `demo-content.ts`. Item,
+ * collection and storage keys are fixed, so reruns update the same rows and
+ * overwrite the same keys. Changesets are append-only: their ids combine the
+ * item id with a digest of the immutable payload, so unchanged content reuses
+ * its row while changed content adds a new one and leaves the old one intact.
  */
 import { createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -65,6 +67,32 @@ export function storageKey(slug: string, filePath: string): string {
     throw new Error(`unsafe demo bundle path: ${filePath}`);
   }
   return `demo/${slug}/${filePath}`;
+}
+
+/**
+ * Digest of the immutable changeset payload for a demo item: sorted file paths
+ * with their hashes and content types, the block ids, the content kind and the
+ * schema version. Identical content always yields the same digest, so a rerun
+ * reuses the same changeset row; any content change yields a new one.
+ */
+export function demoChangesetDigest(
+  item: Pick<PreparedItem, "dbFiles" | "blocks" | "contentKind">,
+  schemaVersion: number | null,
+): string {
+  const files = [...item.dbFiles]
+    .map((file) => [file.path, file.sha256, file.contentType] as const)
+    .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0));
+
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        files,
+        blocks: item.blocks.map((block) => block.id),
+        contentKind: item.contentKind,
+        schemaVersion,
+      }),
+    )
+    .digest("hex");
 }
 
 export function prepareItem(item: DemoItem): PreparedItem {
@@ -170,7 +198,8 @@ async function query<T extends QueryResultRow>(
 }
 
 /**
- * Upsert the demo items, their changesets and the demo collection.
+ * Upsert the demo items and the demo collection, appending a changeset only
+ * when the item's immutable payload has no changeset row yet.
  *
  * The caller supplies a migrator connection; this function switches to
  * `ingest_runtime` and holds a transaction-scoped advisory lock so concurrent
@@ -210,10 +239,12 @@ export async function seedCatalogue(
         [item.slug],
       );
       const itemId = existing[0]?.id ?? demoUuid(`item:${item.slug}`);
-      const changesetId = demoUuid(`changeset:${itemId}`);
       const schemaVersion =
         item.contentKind === "semantic" ? CONTENT_CONTRACT_SCHEMA_VERSION : null;
       const blockIds = item.blocks.map((block) => block.id);
+      const changesetId = demoUuid(
+        `changeset:${itemId}:${demoChangesetDigest(item, schemaVersion)}`,
+      );
 
       const inserted = await query<IdRow>(
         client,
@@ -222,9 +253,9 @@ export async function seedCatalogue(
            status, published_at, entry_path, mime, content_kind, schema_version,
            created_by, search_text, provenance
          ) values (
-           $1,$2,$3,$4,$5,$6,$7::jsonb,$8,false,
-           'published',now(),$9,$10,$11,$12,
-           $13,$14,$15::jsonb
+           $1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,
+           'published',now(),$10,$11,$12,$13,
+           $14,$15,$16::jsonb
          )
          on conflict (slug) do update set
            title = excluded.title,
@@ -256,13 +287,14 @@ export async function seedCatalogue(
           item.category,
           JSON.stringify(item.tags),
           null,
+          item.interactive,
           item.entryPath,
           item.mime,
           item.contentKind,
           schemaVersion,
           ownerId,
           item.searchText,
-          JSON.stringify({ demo: true }),
+          JSON.stringify(item.provenance ?? { demo: true }),
         ],
       );
       const actualItemId = inserted[0]?.id ?? itemId;
@@ -272,14 +304,7 @@ export async function seedCatalogue(
            id, item_id, parent_id, actor_id, message, files, blocks,
            content_kind, schema_version
          ) values ($1,$2,null,$3,$4,$5::jsonb,$6::jsonb,$7,$8)
-         on conflict (id) do update set
-           item_id = excluded.item_id,
-           actor_id = excluded.actor_id,
-           message = excluded.message,
-           files = excluded.files,
-           blocks = excluded.blocks,
-           content_kind = excluded.content_kind,
-           schema_version = excluded.schema_version`,
+         on conflict (id) do nothing`,
         [
           changesetId,
           actualItemId,

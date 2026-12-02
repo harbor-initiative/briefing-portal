@@ -11,9 +11,10 @@
  *   - AUTH_DATABASE_URL so the active owner created by `/setup` can be found
  *   - MIGRATE_DATABASE_URL so the catalogue is written as `ingest_runtime`
  *
- * Slugs and IDs are fixed, storage keys are rewritten in place, and the item
- * and changeset rows are upserted, so running this repeatedly does not create
- * duplicate demo items.
+ * Slugs and IDs are fixed, storage keys are rewritten in place, and item rows
+ * are upserted, so running this repeatedly does not create duplicate demo
+ * items. Changesets are append-only: unchanged content reuses its row, changed
+ * content appends a new one.
  *
  * This is the local/dev seeder. The hosted read-only public demo has its own
  * seeder (`pnpm seed:public-demo`) with dedicated environment variables.
@@ -89,14 +90,16 @@ async function main(): Promise<void> {
   const root = path.resolve(WEB_ROOT, storageRoot);
   const items = DEMO_ITEMS.map(prepareItem);
   const semanticCount = items.filter((item) => item.contentKind === "semantic").length;
-  const legacyCount = items.length - semanticCount;
+  const interactiveCount = items.filter((item) => item.interactive).length;
+  const legacyCount = items.length - semanticCount - interactiveCount;
 
   const ownerId = await resolveOwnerId(authUrl);
   await writeStorage(root, items);
   await seedCatalogue(ownerId, items, migrateUrl);
 
   console.log(
-    `Seeded ${items.length} demo items (${semanticCount} semantic, ${legacyCount} legacy) ` +
+    `Seeded ${items.length} demo items (${semanticCount} semantic, ` +
+      `${interactiveCount} interactive, ${legacyCount} legacy) ` +
       `and the "${DEMO_COLLECTION.name}" collection.`,
   );
   console.log(`Local storage: ${root}`);

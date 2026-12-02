@@ -8,10 +8,13 @@
  * figures are original.
  *
  * Semantic items are bare `<article>` documents that satisfy the content
- * contract; the legacy item is a complete, read-only HTML page with no scripts,
- * forms or external references.
+ * contract; the inline legacy item is a complete, read-only HTML page with no
+ * scripts, forms or external references. Two further items are loaded from the
+ * tracked `demo-pages/html-effectiveness` corpus; those adapted pages carry
+ * their own attribution and license files.
  */
-import type { BlockKind, ContentType } from "../lib/content-contract";
+import type { BlockKind, ContentKind, ContentType } from "../lib/content-contract";
+import { DEMO_CORPUS } from "./demo-corpus";
 
 export type DemoBlock = {
   id: string;
@@ -31,11 +34,13 @@ export type DemoItem = {
   type: ContentType;
   category: string;
   tags: string[];
-  contentKind: "semantic" | "legacy";
+  contentKind: ContentKind;
+  interactive: boolean;
   entryPath: string;
   mime: string;
   blocks: DemoBlock[];
   files: DemoFile[];
+  provenance?: Record<string, unknown>;
 };
 
 export const DEMO_COLLECTION = {
@@ -452,6 +457,7 @@ const semanticItems: DemoItem[] = [
     category: "Demo",
     tags: ["demo", "report", "reliability"],
     contentKind: "semantic",
+    interactive: false,
     entryPath: "index.html",
     mime: HTML_MIME,
     blocks: [
@@ -473,6 +479,7 @@ const semanticItems: DemoItem[] = [
     category: "Demo",
     tags: ["demo", "code-review", "reliability"],
     contentKind: "semantic",
+    interactive: false,
     entryPath: "index.html",
     mime: HTML_MIME,
     blocks: [
@@ -493,6 +500,7 @@ const semanticItems: DemoItem[] = [
     category: "Demo",
     tags: ["demo", "data", "support"],
     contentKind: "semantic",
+    interactive: false,
     entryPath: "index.html",
     mime: HTML_MIME,
     blocks: [
@@ -515,6 +523,7 @@ const semanticItems: DemoItem[] = [
     category: "Demo",
     tags: ["demo", "explainer", "architecture"],
     contentKind: "semantic",
+    interactive: false,
     entryPath: "index.html",
     mime: HTML_MIME,
     blocks: [
@@ -536,6 +545,7 @@ const semanticItems: DemoItem[] = [
     category: "Demo",
     tags: ["demo", "design-system", "flowchart"],
     contentKind: "semantic",
+    interactive: false,
     entryPath: "index.html",
     mime: HTML_MIME,
     blocks: [
@@ -557,10 +567,11 @@ const legacyItem: DemoItem = {
   category: "Demo",
   tags: ["demo", "legacy", "html"],
   contentKind: "legacy",
+  interactive: false,
   entryPath: "index.html",
   mime: HTML_MIME,
   blocks: [],
   files: [{ path: "index.html", body: legacyHtml, contentType: HTML_MIME }],
 };
 
-export const DEMO_ITEMS: readonly DemoItem[] = [...semanticItems, legacyItem];
+export const DEMO_ITEMS: readonly DemoItem[] = [...semanticItems, legacyItem, ...DEMO_CORPUS];
