@@ -8,7 +8,7 @@ differs.
 
 ## Versioning
 
-Briefing Portal is pre-1.0. The web package is `v0.1.0-rc.4`, and the project does
+Briefing Portal is pre-1.0. The web package is `v0.1.0-rc.5`, and the project does
 not maintain long-term support branches. Security fixes target the current
 default branch and the latest tagged release, when one exists. Treat every
 release as a coordinated upgrade and read its notes before applying it.
@@ -17,7 +17,7 @@ Several version numbers move independently:
 
 | Version | Where | Current contract |
 |---|---|---|
-| Application | `web/package.json` | `0.1.0-rc.4`; release identity is the commit or image tag |
+| Application | `web/package.json` | `0.1.0-rc.5`; release identity is the commit or image tag |
 | REST API | `/api/v1` | Versioned path; additive changes within v1 |
 | OpenAPI document | `/api/openapi.json` | Describes the routes the running instance implements |
 | Database schema | `db/migrations/` and `schema_migrations` | Ordered forward migrations with checksums |

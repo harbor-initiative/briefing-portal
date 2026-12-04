@@ -9,6 +9,24 @@ and do not promise upgrade compatibility.
 
 ## [Unreleased]
 
+## [0.1.0-rc.5] - 2026-12-04
+
+### Changed
+
+- Dependency maintenance: `@types/node` 26.6.11, TypeScript 6.0.3,
+  `@simplewebauthn/server` 13.3.2, `tldts` 7.6.3, and the development
+  minor/patch group.
+- The passkey implementation is updated for the `@simplewebauthn/server` v13
+  API. Existing credential rows remain valid; no re-registration is required.
+- CI actions: `actions/setup-node` v6, `pnpm/action-setup` v6, and
+  `actions/upload-artifact` v7.
+- The web package version now follows the release tag.
+
+### Notes
+
+- No product-facing behavior change is intended. This release makes the public
+  demo and the private deployment run one current tree.
+
 ## [0.1.0-rc.4] - 2026-12-02
 
 ### Added
@@ -221,7 +239,8 @@ production-readiness guarantee.
 - **No general importer.** The public tree ships a synthetic demo seed, not a
   migration tool for arbitrary document stores or earlier internal deployments.
 
-[Unreleased]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.4...HEAD
+[Unreleased]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.5...HEAD
+[0.1.0-rc.5]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.4...v0.1.0-rc.5
 [0.1.0-rc.4]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.3...v0.1.0-rc.4
 [0.1.0-rc.3]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.2...v0.1.0-rc.3
 [0.1.0-rc.2]: https://github.com/harbor-initiative/briefing-portal/compare/v0.1.0-rc.1...v0.1.0-rc.2

@@ -6,13 +6,13 @@ the repository, not because it was announced.
 
 Status meanings:
 
-- **Shipped** — available in `v0.1.0-rc.4`, the current public preview.
+- **Shipped** — available in `v0.1.0-rc.5`, the current public preview.
 - **Next** — agreed direction with a concrete product outcome. Not scheduled.
 - **Exploring** — under evaluation; may change or never ship.
 - **Not planned** — outside the product boundary unless the project explicitly
   reverses the decision.
 
-## Shipped in v0.1.0-rc.4
+## Shipped in v0.1.0-rc.5
 
 ### A durable library
 
