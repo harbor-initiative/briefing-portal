@@ -13,7 +13,7 @@ importers:
     dependencies:
       '@auth/pg-adapter':
         specifier: 1.11.3
-        version: 1.11.3(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)(pg@8.23.1)
+        version: 1.11.3(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)(pg@8.23.1)
       '@brief-portal/ui':
         specifier: workspace:*
         version: link:packages/ui
@@ -33,8 +33,8 @@ importers:
         specifier: 5.3.0
         version: 5.3.0
       '@simplewebauthn/browser':
-        specifier: 9.0.1
-        version: 9.0.1
+        specifier: 13.3.0
+        version: 13.3.0
       '@simplewebauthn/server':
         specifier: 13.3.2
         version: 13.3.2
@@ -49,7 +49,7 @@ importers:
         version: 16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       next-auth:
         specifier: 5.0.0-beta.32
-        version: 5.0.0-beta.32(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)(next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
+        version: 5.0.0-beta.32(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)(next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       pg:
         specifier: 8.23.1
         version: 8.23.1
@@ -952,16 +952,12 @@ packages:
   '@rtsao/scc@1.1.0':
     resolution: {integrity: sha512-zt6OdqaDoOnJ1ZYsCYGt9YmWzDXl4vQdKTyJev62gFhRGKdx7mcT54V9KIjg+d2wi9EXsPvAPKe7i7WjfVWB8g==}
 
-  '@simplewebauthn/browser@9.0.1':
-    resolution: {integrity: sha512-wD2WpbkaEP4170s13/HUxPcAV5y4ZXaKo1TfNklS5zDefPinIgXOpgz1kpEvobAsaLPa2KeH7AKKX/od1mrBJw==}
+  '@simplewebauthn/browser@13.3.0':
+    resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
 
   '@simplewebauthn/server@13.3.2':
     resolution: {integrity: sha512-KEDhfcGP1PAKRVSDjA3npTQFqS2b/srm+ipoNBNHdkzrHAlaRQUTE+a5f4ywsx6thxAw1NU2rYcLEY1949RGbQ==}
     engines: {node: '>=20.0.0'}
-
-  '@simplewebauthn/types@9.0.1':
-    resolution: {integrity: sha512-tGSRP1QvsAvsJmnOlRQyw/mvK9gnPtjEc5fg2+m8n+QUa+D7rvrKkOYyfpy42GTs90X3RDOnqJgfHt+qO67/+w==}
-    deprecated: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
 
   '@stablelib/base64@1.0.1':
     resolution: {integrity: sha512-1bnPQqSxSuc3Ii6MhBysoWCg58j97aUjuCSZrGSmDxNqtytIi0k8utUenAwTZN4V5mXXYGsVUI9zeBqy+jBOSQ==}
@@ -3203,7 +3199,7 @@ packages:
 
 snapshots:
 
-  '@auth/core@0.41.3(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)':
+  '@auth/core@0.41.3(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)':
     dependencies:
       '@panva/hkdf': 1.2.1
       jose: 6.2.19
@@ -3211,12 +3207,12 @@ snapshots:
       preact: 10.24.3
       preact-render-to-string: 6.5.11(preact@10.24.3)
     optionalDependencies:
-      '@simplewebauthn/browser': 9.0.1
+      '@simplewebauthn/browser': 13.3.0
       '@simplewebauthn/server': 13.3.2
 
-  '@auth/pg-adapter@1.11.3(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)(pg@8.23.1)':
+  '@auth/pg-adapter@1.11.3(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)(pg@8.23.1)':
     dependencies:
-      '@auth/core': 0.41.3(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)
+      '@auth/core': 0.41.3(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)
       pg: 8.23.1
     transitivePeerDependencies:
       - '@simplewebauthn/browser'
@@ -3903,9 +3899,7 @@ snapshots:
 
   '@rtsao/scc@1.1.0': {}
 
-  '@simplewebauthn/browser@9.0.1':
-    dependencies:
-      '@simplewebauthn/types': 9.0.1
+  '@simplewebauthn/browser@13.3.0': {}
 
   '@simplewebauthn/server@13.3.2':
     dependencies:
@@ -3917,8 +3911,6 @@ snapshots:
       '@peculiar/asn1-schema': 2.11.1
       '@peculiar/asn1-x509': 2.11.1
       '@peculiar/x509': 1.14.3
-
-  '@simplewebauthn/types@9.0.1': {}
 
   '@stablelib/base64@1.0.1': {}
 
@@ -5475,13 +5467,13 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next-auth@5.0.0-beta.32(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)(next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
+  next-auth@5.0.0-beta.32(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)(next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1):
     dependencies:
-      '@auth/core': 0.41.3(@simplewebauthn/browser@9.0.1)(@simplewebauthn/server@13.3.2)
+      '@auth/core': 0.41.3(@simplewebauthn/browser@13.3.0)(@simplewebauthn/server@13.3.2)
       next: 16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react: 19.3.1
     optionalDependencies:
-      '@simplewebauthn/browser': 9.0.1
+      '@simplewebauthn/browser': 13.3.0
       '@simplewebauthn/server': 13.3.2
 
   next@16.4.6(@babel/core@7.29.16)(@playwright/test@1.65.1)(@types/node@24.10.1)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):

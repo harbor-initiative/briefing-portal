@@ -4,6 +4,7 @@ import {
   generateRegistrationOptions,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
+  type AuthenticatorTransportFuture,
 } from "@simplewebauthn/server";
 import { authQuery } from "@/lib/db";
 import { appOrigin } from "@/lib/env";
@@ -25,6 +26,13 @@ type ChallengeRow = {
   expires_at: Date;
 };
 
+/**
+ * Rows written before the `@simplewebauthn/server` v13 upgrade stay valid.
+ * `credential_id` was already stored as unpadded base64url text and v13 returns
+ * the same encoding, `public_key` holds the raw COSE key bytes in both
+ * versions, and `counter` is the authenticator's own signature counter. No row
+ * rewrite or forced re-registration is required.
+ */
 type CredentialRow = {
   id: string;
   user_id: string;
@@ -41,7 +49,7 @@ type UserRow = { id: string; email: string; name: string | null };
 
 type RegistrationResponse = Parameters<typeof verifyRegistrationResponse>[0]["response"];
 type AuthenticationResponse = Parameters<typeof verifyAuthenticationResponse>[0]["response"];
-type AuthenticatorDevice = Parameters<typeof verifyAuthenticationResponse>[0]["authenticator"];
+type StoredCredential = Parameters<typeof verifyAuthenticationResponse>[0]["credential"];
 
 export type PasskeySummary = {
   id: string;
@@ -120,14 +128,16 @@ export async function passkeyRegistrationOptions(
   const options = await generateRegistrationOptions({
     rpName: rpName(),
     rpID: rpID(),
-    userID: userId,
+    userID: new TextEncoder().encode(userId),
     userName: email,
     userDisplayName: displayName ?? email,
     attestationType: "none",
     excludeCredentials: existing.map((row) => ({
-      id: new Uint8Array(Buffer.from(row.credential_id, "base64url")),
-      type: "public-key",
-      ...(row.transports?.length ? { transports: transports(row.transports) as never } : {}),
+      // v13 takes the stored base64url string; the server adds `type` itself.
+      id: row.credential_id,
+      ...(row.transports?.length
+        ? { transports: transports(row.transports) as AuthenticatorTransportFuture[] }
+        : {}),
     })),
     authenticatorSelection: {
       residentKey: "preferred",
@@ -159,7 +169,7 @@ export async function verifyPasskeyRegistration(
   }
 
   const info = verified.registrationInfo;
-  const credentialId = Buffer.from(info.credentialID).toString("base64url");
+  const credentialId = info.credential.id;
   try {
     await authQuery(
       `insert into passkey_credentials
@@ -169,8 +179,8 @@ export async function verifyPasskeyRegistration(
       [
         userId,
         credentialId,
-        Buffer.from(info.credentialPublicKey),
-        info.counter,
+        Buffer.from(info.credential.publicKey),
+        info.credential.counter,
         transports((response.response as { transports?: unknown }).transports),
         info.credentialDeviceType,
         info.credentialBackedUp,
@@ -224,18 +234,18 @@ export async function verifyPasskeyAuthentication(
   const account = user[0];
   if (!account || account.status !== "active") return null;
 
-  const authenticator: AuthenticatorDevice = {
-    credentialID: new Uint8Array(Buffer.from(credential.credential_id, "base64url")),
-    credentialPublicKey: new Uint8Array(credential.public_key),
+  const stored: StoredCredential = {
+    id: credential.credential_id,
+    publicKey: new Uint8Array(credential.public_key),
     counter: Number(credential.counter),
-    transports: transports(credential.transports) as AuthenticatorDevice["transports"],
+    transports: transports(credential.transports) as AuthenticatorTransportFuture[],
   };
   const verified = await verifyAuthenticationResponse({
     response,
     expectedChallenge: challenge.challenge,
     expectedOrigin: expectedOrigin(),
     expectedRPID: rpID(),
-    authenticator,
+    credential: stored,
     requireUserVerification: false,
   });
   if (!verified.verified) return null;
