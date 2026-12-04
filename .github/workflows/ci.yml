@@ -128,7 +128,7 @@ jobs:
           pnpm test:perf 2>&1 | tee ../search-bench.log
       - name: Upload search benchmark log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: search-bench
           path: search-bench.log
@@ -289,7 +289,7 @@ jobs:
         run: pnpm test:e2e
       - name: Upload Playwright report on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: playwright-report
           path: |
@@ -422,7 +422,7 @@ jobs:
           echo "production smoke ok: /login=$login_status /healthz=$health_status"
       - name: Upload production start log
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: production-start-log
           path: web/next-start.log
