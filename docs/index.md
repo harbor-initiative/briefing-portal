@@ -4,7 +4,7 @@ Briefing Portal is the self-hosted library for agent output. Agents submit
 drafts with provenance; people review, publish, and retrieve them later. The
 portal runs no model.
 
-Status: **public preview, v0.1.0-rc.4**. The docs describe the repository as it is,
+Status: **public preview, v0.1.0-rc.5**. The docs describe the repository as it is,
 including the parts that are not one-click.
 
 Start with the path that matches what you are doing.

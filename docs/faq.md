@@ -189,7 +189,7 @@ production-safe `PUBLIC_DEMO` read-only contract, not `DEMO_MODE`.
   portal.
 - **Public preview.** Auth.js v5 is pinned as a beta dependency, and the
   operational stories are documented rather than fully automated. Treat
-  `v0.1.0-rc.4` as a preview, not an enterprise support contract.
+  `v0.1.0-rc.5` as a preview, not an enterprise support contract.
 - **Request size limits apply.** Uploads are capped per file, and Vercel
   Functions cap request and response bodies at 4.5 MB. Larger bundles belong on
   the Compose path with local disk. Vercel Blob is the only object store, and it
