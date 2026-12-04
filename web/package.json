@@ -80,7 +80,7 @@
     "eslint-config-next": "16.4.6",
     "pdfjs-dist": "6.5.438",
     "tsx": "4.23.15",
-    "typescript": "5.9.3",
+    "typescript": "6.0.3",
     "vitest": "5.1.2"
   }
 }
