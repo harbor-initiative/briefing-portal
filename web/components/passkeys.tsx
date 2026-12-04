@@ -31,9 +31,12 @@ export function PasskeySignIn() {
       });
       if (!optionsResponse.ok) throw new Error("Passkeys are unavailable.");
       const options = (await optionsResponse.json()) as {
-        data: { options: Parameters<typeof startAuthentication>[0]; challengeId: string };
+        data: {
+          options: Parameters<typeof startAuthentication>[0]["optionsJSON"];
+          challengeId: string;
+        };
       };
-      const assertion = await startAuthentication(options.data.options);
+      const assertion = await startAuthentication({ optionsJSON: options.data.options });
       const verified = await fetch("/api/passkeys/authenticate/verify", {
         method: "POST",
         credentials: "same-origin",
@@ -112,9 +115,12 @@ export function PasskeyManager() {
       });
       if (!response.ok) throw new Error("Passkey registration is unavailable.");
       const body = (await response.json()) as {
-        data: { options: Parameters<typeof startRegistration>[0]; challengeId: string };
+        data: {
+          options: Parameters<typeof startRegistration>[0]["optionsJSON"];
+          challengeId: string;
+        };
       };
-      const registration = await startRegistration(body.data.options);
+      const registration = await startRegistration({ optionsJSON: body.data.options });
       const verify = await fetch("/api/passkeys/register/verify", {
         method: "POST",
         credentials: "same-origin",
