@@ -134,7 +134,7 @@ function normalizePatch(patch: UserPreferencesPatch): UserPreferencesPatch {
   }
   if ("indexSort" in patch) {
     if (patch.indexSort === undefined || !oneOf(INDEX_SORTS, patch.indexSort)) {
-      throw invalid("Index sort must be newest, oldest, title or recently-read.");
+      throw invalid("Index sort must be newest, oldest, added, title or recently-read.");
     }
     clean.indexSort = patch.indexSort;
   }

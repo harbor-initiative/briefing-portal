@@ -185,8 +185,10 @@ export async function seedMobile(): Promise<MobileSeed> {
         ],
       );
 
-      // One multi-row insert keeps 30 items in a single round trip. `now()` is
-      // transaction time, so static reader > list item 02 > ... > 31.
+      // One multi-row insert keeps 30 items in a single round trip.
+      // `clock_timestamp()` in the activity trigger is per row, so the batch
+      // still gets distinct activity values; `published_at` only orders the
+      // legacy ties.
       const params: unknown[] = [];
       const rows = listItems.map((item, offset) => {
         const index = offset + 2;
@@ -210,6 +212,24 @@ export async function seedMobile(): Promise<MobileSeed> {
            published_at, created_by
          ) values ${rows.join(",\n")}`,
         params,
+      );
+
+      // Latest activity is the Library default. Revise the static reader now,
+      // after every other row, so it is the most recently changed fixture and
+      // the first row. The new changeset copies the current manifest, so the
+      // reader still serves its content.
+      const revised = await query<{ id: string }>(
+        `insert into public.changesets (item_id, files, created_at)
+         select i.id, c.files, now()
+           from public.items i
+           join public.changesets c on c.id = i.current_changeset_id
+          where i.id = $1::uuid
+         returning id`,
+        [portal.staticItem.id],
+      );
+      await query(
+        "update public.items set current_changeset_id = $2::uuid where id = $1::uuid",
+        [portal.staticItem.id, revised[0]!.id],
       );
 
       const counted = await query<{ count: string }>(

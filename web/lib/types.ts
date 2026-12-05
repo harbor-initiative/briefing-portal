@@ -40,6 +40,8 @@ export type Item = {
   status: ItemStatus;
   currentChangesetId: string | null;
   publishedAt: string | null;
+  /** Latest activity: creation, publish, content revision or source change. */
+  activityAt: string;
   tombstonedAt: string | null;
   createdAt: string;
   updatedAt: string;

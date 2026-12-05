@@ -67,15 +67,20 @@ route states that the surface is unavailable.
 The Library is the home. It is a dense retrieval ledger, not a dashboard.
 
 - The header gives the title, the total item count, the List/Grid switch, and a
-  sort menu. Sorts are newest, oldest, title, and recently read; the member's
-  default comes from You.
+  sort menu. Sorts are latest activity, oldest activity, date added, title, and
+  recently read; the member's default comes from You. Latest activity orders on
+  the stored `items.activity_at` key. Date added orders on first entry time and
+  uses the source write time to separate the rows of one ingester batch.
 - Filters are a disclosure panel with category counts, type counts, an active
   filter count, removable chips, and read counts for reading, unread, and
   finished items. There is no second search box competing with the command
   palette.
-- The list view is a table with Name, Modified, and a row-actions column. The
-  Name cell carries the title, summary, type, category, draft state, content
-  kind, and up to three tags. Metadata is rendered as separate spans.
+- The list view is a table with Name, a time column, and a row-actions column.
+  The time column reads **Activity** and shows the active sort's stamp, or
+  **Added** under the date-added sort. Both cells keep the full instant in
+  `<time dateTime>` and in the tooltip. The Name cell carries the title,
+  summary, type, category, draft state, content kind, and up to three tags.
+  Metadata is rendered as separate spans.
 - Grid view is a typographic shelf. The same filters and sort survive the
   switch; it is a presentation change, not another product.
 - Pagination uses an opaque cursor carried in the URL and a **Load more** link.

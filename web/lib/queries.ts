@@ -24,6 +24,7 @@ import type {
 const ITEM_COLUMNS = `
   i.id, i.slug, i.rel_path, i.title, i.summary, i.type, i.category, i.tags,
   i.theme, i.interactive, i.status, i.current_changeset_id, i.published_at,
+  i.activity_at, i.source_mtime,
   i.tombstoned_at, i.created_at, i.updated_at, i.entry_path, i.mime,
   i.content_kind, i.schema_version
 `;
@@ -31,7 +32,10 @@ const ITEM_COLUMNS = `
 // JS dates lose the microseconds Postgres stores, so keyset cursors round-trip
 // the sort key as epoch microseconds instead of an ISO string.
 const ITEM_SORT_US =
-  "((extract(epoch from coalesce(i.published_at, i.created_at)) * 1000000)::bigint)";
+  "((extract(epoch from i.activity_at) * 1000000)::bigint)";
+const ITEM_ADDED_US = "((extract(epoch from i.created_at) * 1000000)::bigint)";
+const ITEM_MTIME_US =
+  "((extract(epoch from i.source_mtime) * 1000000)::bigint)";
 const READ_SORT_US = "((extract(epoch from rs.last_read_at) * 1000000)::bigint)";
 
 const CATEGORY_CACHE_TTL_MS = 30_000;
@@ -83,6 +87,8 @@ type ItemRow = {
   status: string;
   current_changeset_id: string | null;
   published_at: Timestamp;
+  activity_at: Timestamp;
+  source_mtime: Timestamp;
   tombstoned_at: Timestamp;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -171,6 +177,7 @@ function mapItem(row: ItemRow): Item {
     status: row.status === "published" || row.status === "archived" ? row.status : "draft",
     currentChangesetId: row.current_changeset_id,
     publishedAt: iso(row.published_at),
+    activityAt: iso(row.activity_at) ?? iso(row.created_at) ?? new Date(0).toISOString(),
     tombstonedAt: iso(row.tombstoned_at),
     createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date(0).toISOString(),
@@ -189,13 +196,14 @@ const MAX_PAGE_SIZE = 200;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const LIBRARY_ORDER: Record<LibrarySort, string> = {
-  newest: "sort_us desc, id",
-  oldest: "sort_us asc, id",
-  title: "sort_title asc, id",
-  "recently-read": "read_us desc nulls last, id",
+  newest: "i.activity_at desc, i.id",
+  oldest: "i.activity_at asc, i.id",
+  added: "i.created_at desc, i.source_mtime desc nulls last, i.id",
+  title: "sort_title asc, i.id",
+  "recently-read": "read_us desc nulls last, i.id",
 };
 
-type LibraryCursor = { key: string | null; id: string };
+type LibraryCursor = { key: string | null; mtime?: string | null; id: string };
 type SearchCursor = { rank: number; date: string; id: string };
 
 function encodeCursor(payload: Record<string, unknown>): string {
@@ -248,7 +256,9 @@ function decodeLibraryCursor(
   fingerprint: string,
 ): LibraryCursor | null {
   const payload = decodeCursor(raw);
-  if (!payload || payload.v !== 1 || payload.s !== sort || payload.f !== fingerprint) return null;
+  // v:2 is the activity_at cursor. A v:1 cursor carries the retired
+  // published_at/created_at key, so it expires instead of paging a mixed key.
+  if (!payload || payload.v !== 2 || payload.s !== sort || payload.f !== fingerprint) return null;
   const id = payload.id;
   if (typeof id !== "string" || !UUID_PATTERN.test(id)) return null;
   const key = payload.k;
@@ -260,12 +270,18 @@ function decodeLibraryCursor(
     if (key === null) return { key: null, id };
     return validMicroseconds(key) ? { key, id } : null;
   }
+  if (sort === "added") {
+    if (!validMicroseconds(key)) return null;
+    const mtime = payload.m;
+    if (mtime !== null && !validMicroseconds(mtime)) return null;
+    return { key, mtime, id };
+  }
   return validMicroseconds(key) ? { key, id } : null;
 }
 
 function decodeSearchCursor(raw: string, fingerprint: string): SearchCursor | null {
   const payload = decodeCursor(raw);
-  if (!payload || payload.v !== 1 || payload.s !== "search" || payload.f !== fingerprint) return null;
+  if (!payload || payload.v !== 2 || payload.s !== "search" || payload.f !== fingerprint) return null;
   const rank = payload.r;
   if (typeof rank !== "number" || !Number.isFinite(rank)) return null;
   const date = payload.d;
@@ -294,12 +310,131 @@ export type LibraryResult = {
   nextCursor: string | null;
 };
 
+type LibraryPageQueryInput = {
+  sort: LibrarySort;
+  q: string;
+  category: string;
+  type: string;
+  userId: string;
+  cursor: LibraryCursor | null;
+  limit: number;
+};
+
+/**
+ * Build the Library page query.
+ *
+ * The ORDER BY uses the raw timestamp columns so `items_activity_idx` and
+ * `items_added_idx` can supply the order. The microsecond expressions stay in
+ * the select list only, for the cursor payload. The total is a scalar subquery
+ * instead of `count(*) over()`: a window function blocks subquery pull-up and
+ * forces the page sort to fall back to a sequential scan and a full sort.
+ *
+ * Exported so the plan test explains the exact statement the page runs.
+ */
+export function buildLibraryPageQuery(input: LibraryPageQueryInput): {
+  text: string;
+  values: unknown[];
+} {
+  const { sort, q, category, type, userId, cursor, limit } = input;
+  const values: unknown[] = [category, type, q];
+  const param = (value: unknown): string => {
+    values.push(value);
+    return `$${values.length}`;
+  };
+  const likeQ = param(escapeLikePattern(q));
+
+  let readJoin = "";
+  let readSelect = "null::bigint as read_us";
+  if (sort === "recently-read") {
+    readJoin = `left join read_state rs on rs.item_id = i.id and rs.user_id = ${param(userId)}::uuid`;
+    readSelect = `${READ_SORT_US} as read_us`;
+  }
+
+  // Cursors carry epoch microseconds because JS dates drop Postgres microseconds.
+  // Convert the key back to an exact timestamptz so the predicate is sargable.
+  const at = (microseconds: string): string =>
+    `(timestamptz 'epoch' + (${microseconds}::bigint) * interval '1 microsecond')`;
+
+  let cursorClause = "";
+  if (cursor) {
+    if (sort === "newest") {
+      const key = at(param(cursor.key));
+      const id = param(cursor.id);
+      cursorClause = `i.activity_at <= ${key}
+        and (i.activity_at < ${key} or i.id > ${id}::uuid)`;
+    } else if (sort === "oldest") {
+      const key = at(param(cursor.key));
+      const id = param(cursor.id);
+      cursorClause = `(i.activity_at, i.id) > (${key}, ${id}::uuid)`;
+    } else if (sort === "title") {
+      const key = param(cursor.key);
+      const id = param(cursor.id);
+      cursorClause = `lower(i.title) > ${key}::text
+        or (lower(i.title) = ${key}::text and i.id > ${id}::uuid)`;
+    } else if (sort === "added") {
+      const key = at(param(cursor.key));
+      const mtimeRaw = param(cursor.mtime ?? null);
+      const mtime = at(mtimeRaw);
+      const id = param(cursor.id);
+      cursorClause = `i.created_at <= ${key}
+        and (i.created_at < ${key} or (
+          (${mtimeRaw}::bigint is not null and (
+            i.source_mtime < ${mtime}
+            or i.source_mtime is null
+            or (i.source_mtime = ${mtime} and i.id > ${id}::uuid)
+          ))
+          or (${mtimeRaw}::bigint is null and i.source_mtime is null and i.id > ${id}::uuid)
+        ))`;
+    } else if (cursor.key === null) {
+      const id = param(cursor.id);
+      cursorClause = `rs.last_read_at is null and i.id > ${id}::uuid`;
+    } else {
+      const key = param(cursor.key);
+      const id = param(cursor.id);
+      cursorClause = `${READ_SORT_US} < ${key}::bigint
+        or (${READ_SORT_US} = ${key}::bigint and i.id > ${id}::uuid)
+        or rs.last_read_at is null`;
+    }
+  }
+
+  const filters = (alias: string): string => `
+          ${alias}.tombstoned_at is null and ${alias}.status <> 'archived'
+          and ($1 = '' or ${alias}.category = $1)
+          and ($2 = '' or ${alias}.type = $2)
+          and (
+            $3 = ''
+            or ${alias}.title ilike ('%' || ${likeQ} || '%') escape '\\'
+            or ${alias}.summary ilike ('%' || ${likeQ} || '%') escape '\\'
+            or ${alias}.search_text ilike ('%' || ${likeQ} || '%') escape '\\'
+          )`;
+
+  const text = `select ${ITEM_COLUMNS}, c.files,
+                ${ITEM_SORT_US} as sort_us,
+                ${ITEM_ADDED_US} as added_us,
+                ${ITEM_MTIME_US} as added_mtime_us,
+                lower(i.title) as sort_title,
+                ${readSelect},
+                (select count(*) from items t where ${filters("t")}) as total_count
+           from items i
+           left join changesets c on c.id = i.current_changeset_id
+           ${readJoin}
+          where ${filters("i")}
+            and (${cursorClause || "true"})
+          order by ${LIBRARY_ORDER[sort]}
+          limit ${param(limit + 1)}`;
+
+  return { text, values };
+}
+
 export async function getLibrary(userId: string, params: LibraryParams = {}): Promise<LibraryResult> {
   const q = params.q?.trim() ?? "";
   const category = params.category?.trim() ?? "";
   const type = params.type?.trim() ?? "";
   const sort: LibrarySort =
-    params.sort === "oldest" || params.sort === "title" || params.sort === "recently-read"
+    params.sort === "oldest" ||
+    params.sort === "title" ||
+    params.sort === "recently-read" ||
+    params.sort === "added"
       ? params.sort
       : "newest";
   const limit = clampLimit(params.limit, LIBRARY_PAGE_SIZE);
@@ -343,75 +478,24 @@ export async function getLibrary(userId: string, params: LibraryParams = {}): Pr
       };
     }
 
-    const values: unknown[] = [category, type, q];
-    const param = (value: unknown): string => {
-      values.push(value);
-      return `$${values.length}`;
-    };
-    const likeQ = param(escapeLikePattern(q));
-
-    let readJoin = "";
-    let readSelect = "null::bigint as read_us";
-    if (sort === "recently-read") {
-      readJoin = `left join read_state rs on rs.item_id = i.id and rs.user_id = ${param(userId)}::uuid`;
-      readSelect = `${READ_SORT_US} as read_us`;
-    }
-
-    let cursorClause = "";
-    if (cursor) {
-      if (sort === "newest") {
-        const key = param(cursor.key);
-        const id = param(cursor.id);
-        cursorClause = `sort_us < ${key}::bigint
-          or (sort_us = ${key}::bigint and id > ${id}::uuid)`;
-      } else if (sort === "oldest") {
-        const key = param(cursor.key);
-        const id = param(cursor.id);
-        cursorClause = `sort_us > ${key}::bigint
-          or (sort_us = ${key}::bigint and id > ${id}::uuid)`;
-      } else if (sort === "title") {
-        const key = param(cursor.key);
-        const id = param(cursor.id);
-        cursorClause = `sort_title > ${key}::text
-          or (sort_title = ${key}::text and id > ${id}::uuid)`;
-      } else if (cursor.key === null) {
-        const id = param(cursor.id);
-        cursorClause = `read_us is null and id > ${id}::uuid`;
-      } else {
-        const key = param(cursor.key);
-        const id = param(cursor.id);
-        cursorClause = `read_us < ${key}::bigint
-          or (read_us = ${key}::bigint and id > ${id}::uuid)
-          or read_us is null`;
-      }
-    }
-
+    const page = buildLibraryPageQuery({
+      sort,
+      q,
+      category,
+      type,
+      userId,
+      cursor,
+      limit,
+    });
     const rows = await client.query<
-      LibraryRow & { sort_us: string; sort_title: string; read_us: string | null }
-    >(
-      `select * from (
-         select ${ITEM_COLUMNS}, c.files, count(*) over() as total_count,
-                ${ITEM_SORT_US} as sort_us,
-                lower(i.title) as sort_title,
-                ${readSelect}
-           from items i
-           left join changesets c on c.id = i.current_changeset_id
-           ${readJoin}
-          where i.tombstoned_at is null and i.status <> 'archived'
-            and ($1 = '' or i.category = $1)
-            and ($2 = '' or i.type = $2)
-            and (
-              $3 = ''
-              or i.title ilike ('%' || ${likeQ} || '%') escape '\\'
-              or i.summary ilike ('%' || ${likeQ} || '%') escape '\\'
-              or i.search_text ilike ('%' || ${likeQ} || '%') escape '\\'
-            )
-       ) filtered
-       where ${cursorClause || "true"}
-       order by ${LIBRARY_ORDER[sort]}
-       limit ${param(limit + 1)}`,
-      values,
-    );
+      LibraryRow & {
+        sort_us: string;
+        sort_title: string;
+        read_us: string | null;
+        added_us: string;
+        added_mtime_us: string | null;
+      }
+    >(page.text, page.values);
 
     let nextCursor: string | null = null;
     if (rows.rows.length > limit) {
@@ -422,8 +506,17 @@ export async function getLibrary(userId: string, params: LibraryParams = {}): Pr
           ? last.sort_title
           : sort === "recently-read"
             ? last.read_us
-            : last.sort_us;
-      nextCursor = encodeCursor({ v: 1, s: sort, f: fingerprint, k: key, id: last.id });
+            : sort === "added"
+              ? last.added_us
+              : last.sort_us;
+      nextCursor = encodeCursor({
+        v: 2,
+        s: sort,
+        f: fingerprint,
+        k: key,
+        ...(sort === "added" ? { m: last.added_mtime_us } : {}),
+        id: last.id,
+      });
     }
 
     return {
@@ -1389,7 +1482,7 @@ export async function searchItems(userId: string, params: SearchParams): Promise
       result.rows.pop();
       const last = result.rows[result.rows.length - 1];
       nextCursor = encodeCursor({
-        v: 1,
+        v: 2,
         s: "search",
         f: fingerprint,
         r: Number(last.search_rank) || 0,

@@ -4,8 +4,10 @@ import { useActionState, useState } from "react";
 import { Button, Field, InlineError } from "@brief-portal/ui";
 import { savePreferencesAction, type PreferenceActionState } from "@/app/preference-actions";
 import {
+  INDEX_SORTS,
   READER_SCALE_MAX,
   READER_SCALE_MIN,
+  type IndexSort,
   type UserPreferences,
 } from "@/lib/preferences-shared";
 import type { MaterialPreset } from "@/lib/materials";
@@ -26,12 +28,19 @@ const MOTIONS = [
   { value: "full", label: "Full" },
 ];
 
-const SORTS = [
-  { value: "newest", label: "Newest first" },
-  { value: "oldest", label: "Oldest first" },
-  { value: "title", label: "Title" },
-  { value: "recently-read", label: "Recently read" },
-];
+// The option values are derived from INDEX_SORTS so this control cannot drift
+// from the sort vocabulary; the labels stay local to the Preferences form. The
+// Record forces a label for every IndexSort value, so a new sort is a compile
+// error here until it is named.
+const SORT_LABELS: Record<IndexSort, string> = {
+  newest: "Newest first",
+  oldest: "Oldest first",
+  added: "Date added",
+  title: "Title",
+  "recently-read": "Recently read",
+};
+
+const SORTS = INDEX_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 
 const READER_MODES = [
   { value: "original", label: "Original first" },

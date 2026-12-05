@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { formatDate, formatText } from "@/components/format";
+import { formatDate, formatText, formatTimeAgo } from "@/components/format";
 import { FileActions } from "@/components/index/file-actions";
 import { FilterSummary } from "@/components/index/filter-summary";
 import { ItemRow } from "@/components/item-row";
@@ -91,7 +91,8 @@ function SortMenu({ query }: { query: IndexQuery }) {
   );
 }
 
-function IndexTable({ library }: { library: LibraryResult }) {
+function IndexTable({ library, sort }: { library: LibraryResult; sort: IndexSort }) {
+  const header = sort === "added" ? "Added" : "Activity";
   return (
     <div className={styles.tableWrap}>
       <table className={styles.table}>
@@ -102,7 +103,7 @@ function IndexTable({ library }: { library: LibraryResult }) {
           <tr>
             <th scope="col">Name</th>
             <th scope="col" className={styles.dateColumn}>
-              Modified
+              {header}
             </th>
             <th scope="col" className={styles.actionsColumn}>
               <span className={styles.srOnly}>Actions</span>
@@ -110,7 +111,9 @@ function IndexTable({ library }: { library: LibraryResult }) {
           </tr>
         </thead>
         <tbody>
-          {library.items.map((item) => (
+          {library.items.map((item) => {
+            const stamp = sort === "added" ? item.createdAt : item.activityAt;
+            return (
             <tr key={item.id}>
               <td className={styles.titleCell}>
                 <div className={styles.nameLine}>
@@ -123,6 +126,9 @@ function IndexTable({ library }: { library: LibraryResult }) {
                       <p className={styles.rowSummary}>{item.summary}</p>
                     ) : null}
                     <p className={styles.rowMobileMeta}>
+                      <time dateTime={stamp} title={stamp}>
+                        {formatTimeAgo(stamp)}
+                      </time>
                       <span>{TYPE_LABELS[item.type] ?? item.type}</span>
                       <span>{formatText(item.category || "Uncategorised")}</span>
                       {item.status !== "published" ? (
@@ -144,8 +150,8 @@ function IndexTable({ library }: { library: LibraryResult }) {
                 </p>
               </td>
               <td className={styles.dateCell}>
-                <time dateTime={item.publishedAt ?? item.createdAt}>
-                  {formatDate(item.publishedAt ?? item.createdAt)}
+                <time dateTime={stamp} title={stamp}>
+                  {formatTimeAgo(stamp)}
                 </time>
               </td>
               <td className={styles.actionsCell}>
@@ -156,7 +162,8 @@ function IndexTable({ library }: { library: LibraryResult }) {
                 />
               </td>
             </tr>
-          ))}
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -307,11 +314,11 @@ async function IndexBody({ userId, query }: { userId: string; query: IndexQuery 
         ) : query.view === "shelf" ? (
           <div className={styles.shelfGrid}>
             {library.items.map((item) => (
-              <ItemRow key={item.id} item={item} variant="shelf" />
+              <ItemRow key={item.id} item={item} variant="shelf" sort={query.sort} />
             ))}
           </div>
         ) : (
-          <IndexTable library={library} />
+          <IndexTable library={library} sort={query.sort} />
         )}
 
         <div className={styles.pagination}>

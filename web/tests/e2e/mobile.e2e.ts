@@ -278,6 +278,34 @@ for (const viewport of MOBILE_VIEWPORTS) {
         ).toBeLessThanOrEqual(844);
       });
 
+      test("Library offers Date added and shows a time on every row", async ({ page }) => {
+        await page.goto(`/?category=${encodeURIComponent(seed.category)}`);
+        await expectHeading(page, "Library");
+
+        const summary = page.locator("summary", { hasText: "Sort:" });
+        await expect(summary, "Library: default sort label").toContainText("Latest activity");
+        // The option is in the rendered Sort menu. The menu is a closed
+        // <details>; assert the link exists without toggling the disclosure.
+        await expect(
+          page.locator('a[href*="sort=added"]'),
+          "Library: Date added option",
+        ).toHaveCount(1);
+
+        await page.goto(`/?category=${encodeURIComponent(seed.category)}&sort=added`);
+        await expect(page, "Library: Date added in the URL").toHaveURL(/sort=added/);
+        await expect(summary, "Library: selected sort label").toContainText("Date added");
+        await expect(
+          page.locator("thead th").nth(1),
+          "Library: Added column header",
+        ).toHaveText("Added");
+
+        const times = page.getByRole("table", { name: /Library index/ }).locator("tbody tr time");
+        await expect(times.first(), "Library: first row time").toBeVisible({ timeout: 15_000 });
+        expect(await times.count(), "Library: rendered row times").toBeGreaterThan(0);
+        await expect(times.first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+        expect((await times.first().textContent())?.trim(), "Library: visible row time").toBeTruthy();
+      });
+
       test("keyboard path Library -> Reader -> Note saves a note", async ({ page, browserName }) => {
         test.skip(
           browserName === "webkit",
@@ -455,6 +483,60 @@ for (const viewport of MOBILE_VIEWPORTS) {
         await context.setOffline(false);
       });
 
+      test("Date added persists as a stored preference and survives a reload", async ({
+        page,
+      }) => {
+        // Issue #16 asks for the Date added selection to be stored, not carried
+        // in the URL. Write it through the preferences form, read the stored row
+        // back, then reload and check that a plain Library visit opens on it.
+        await page.goto("/you");
+        await expectHeading(page, "You");
+
+        const sortSelect = page.locator("#preference-sort");
+        await expect(
+          page.locator("#preference-sort option[value='added']"),
+          "You: Date added option in the preferences select",
+        ).toHaveCount(1);
+        await expect(sortSelect, "You: stored sort before the write").toHaveValue("newest");
+
+        await sortSelect.selectOption("added");
+        await page.getByRole("button", { name: "Save preferences" }).click();
+        await expect(page.getByText("Preferences saved.", { exact: true })).toBeVisible({
+          timeout: 20_000,
+        });
+
+        // The database is the source of truth, so read the stored row back.
+        await expect
+          .poll(
+            async () => {
+              const rows = await seed.queryMember<{ index_sort: string }>(
+                "select index_sort from public.user_preferences where user_id = $1::uuid",
+                [seed.userId],
+              );
+              return rows.map((row) => row.index_sort);
+            },
+            { timeout: 20_000, message: "preferences: the sort is stored" },
+          )
+          .toEqual(["added"]);
+
+        await page.reload();
+        await expect(sortSelect, "You: the selection survives a reload").toHaveValue("added");
+
+        await page.goto("/");
+        expect(
+          new URL(page.url()).searchParams.get("sort"),
+          "Library: no sort parameter in the URL",
+        ).toBeNull();
+        await expectHeading(page, "Library");
+        await expect(
+          page.locator("summary", { hasText: "Sort:" }),
+          "Library: the stored sort is the default",
+        ).toContainText("Date added");
+        await expect(
+          page.locator("thead th").nth(1),
+          "Library: Added column header from the stored preference",
+        ).toHaveText("Added");
+      });
     }
   });
 }
