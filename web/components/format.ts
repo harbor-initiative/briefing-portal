@@ -29,6 +29,22 @@ export function formatTimeAgo(value: string | null, now: Date = new Date()): str
   return formatDate(value);
 }
 
+/**
+ * The "Originally" secondary line (0020): the recorded source date shows when
+ * it is set and differs from the activity key by more than a day. Within a
+ * day the two dates tell the same story, and a second line would be noise.
+ */
+export function shouldShowOriginally(
+  sourceDate: string | null | undefined,
+  activityAt: string | null | undefined,
+): boolean {
+  if (!sourceDate || !activityAt) return false;
+  const source = new Date(sourceDate).getTime();
+  const activity = new Date(activityAt).getTime();
+  if (Number.isNaN(source) || Number.isNaN(activity)) return false;
+  return Math.abs(activity - source) > 24 * 60 * 60 * 1000;
+}
+
 export function formatBytes(bytes: number): string {
   if (!bytes || bytes < 0) return "";
   if (bytes < 1024) return `${bytes} B`;

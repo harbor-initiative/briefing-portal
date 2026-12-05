@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { formatText, formatTimeAgo } from "@/components/format";
+import {
+  formatDate,
+  formatText,
+  formatTimeAgo,
+  shouldShowOriginally,
+} from "@/components/format";
 import type { IndexSort } from "@/lib/preferences-shared";
 import type { Item } from "@/lib/types";
 
@@ -31,6 +36,9 @@ export function ItemRow({
             <time dateTime={stamp} title={stamp}>
               {date}
             </time>
+          ) : null}
+          {item.sourceDate && shouldShowOriginally(item.sourceDate, item.activityAt) ? (
+            <span>Originally {formatDate(item.sourceDate)}</span>
           ) : null}
           {item.category ? <span>{item.category}</span> : null}
           <span>{item.type.replace("-", " ")}</span>

@@ -35,6 +35,7 @@ import {
   setImportAllow,
   setSavedViewPinned,
   setSavedViewShared,
+  setSourceDateHonor,
   unpublishItem,
 } from "@/lib/queries";
 import { isScope, normalizeScopes } from "@/lib/scopes";
@@ -598,6 +599,45 @@ export async function archiveItemAction(
     },
     "Could not archive the item. It may already be archived, or the database may be unavailable.",
   );
+}
+
+/**
+ * The item-page owner control for the per-item source-date switch (0020).
+ *
+ * The checkbox carries the desired state: checked means the item starts at
+ * its original file date, unchecked means it starts at its arrival. Turning
+ * the switch on requires a source time — the query refuses the write and the
+ * UI disables the control when the item has none. No confirmation checkbox:
+ * the action is reversible and moves no shares or tokens.
+ */
+export async function useSourceDateAction(
+  _previous: ItemActionState,
+  formData: FormData,
+): Promise<ItemActionState> {
+  const user = await getSessionUser();
+  if (!user) return { error: "Your session ended. Sign in again." };
+  if (!user.isOwner) return { error: "Only the owner can change an item's source date." };
+
+  const parsed = z.object({ slug: SLUG }).safeParse({ slug: field(formData, "slug") });
+  if (!parsed.success) return { error: issue(parsed.error) };
+  const honor = field(formData, "honor") === "on";
+
+  try {
+    await setSourceDateHonor(user.id, parsed.data.slug, honor);
+    revalidatePath("/");
+    revalidatePath("/workbench");
+    revalidatePath(`/b/${parsed.data.slug}`);
+    return {
+      ok: honor
+        ? "The item now starts at its original file date."
+        : "The item now starts at its arrival date; the recorded source date was cleared.",
+    };
+  } catch {
+    return {
+      error:
+        "Could not change the source date. The item may have no source file time, or the database may be unavailable.",
+    };
+  }
 }
 
 export async function rollbackItemAction(

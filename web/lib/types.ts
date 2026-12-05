@@ -42,6 +42,16 @@ export type Item = {
   publishedAt: string | null;
   /** Latest activity: creation, publish, content revision or source change. */
   activityAt: string;
+  /**
+   * Source write time recorded when the source-date switch was honoured
+   * (migration 0020). Null when the switch is off or the item has no source
+   * time. A later update never retimes it.
+   */
+  sourceDate: string | null;
+  /** Source file write time as the ingester last saw it; null without a source file. */
+  sourceMtime: string | null;
+  /** Per-item switch: the item starts at its source write time, not its arrival. */
+  honorSourceDate: boolean;
   tombstonedAt: string | null;
   createdAt: string;
   updatedAt: string;

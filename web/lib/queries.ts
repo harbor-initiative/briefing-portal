@@ -24,7 +24,7 @@ import type {
 const ITEM_COLUMNS = `
   i.id, i.slug, i.rel_path, i.title, i.summary, i.type, i.category, i.tags,
   i.theme, i.interactive, i.status, i.current_changeset_id, i.published_at,
-  i.activity_at, i.source_mtime,
+  i.activity_at, i.source_mtime, i.source_date, i.honor_source_date,
   i.tombstoned_at, i.created_at, i.updated_at, i.entry_path, i.mime,
   i.content_kind, i.schema_version
 `;
@@ -89,6 +89,8 @@ type ItemRow = {
   published_at: Timestamp;
   activity_at: Timestamp;
   source_mtime: Timestamp;
+  source_date: Timestamp;
+  honor_source_date: boolean;
   tombstoned_at: Timestamp;
   created_at: Timestamp;
   updated_at: Timestamp;
@@ -178,6 +180,9 @@ function mapItem(row: ItemRow): Item {
     currentChangesetId: row.current_changeset_id,
     publishedAt: iso(row.published_at),
     activityAt: iso(row.activity_at) ?? iso(row.created_at) ?? new Date(0).toISOString(),
+    sourceDate: iso(row.source_date),
+    sourceMtime: iso(row.source_mtime),
+    honorSourceDate: row.honor_source_date === true,
     tombstonedAt: iso(row.tombstoned_at),
     createdAt: iso(row.created_at) ?? new Date(0).toISOString(),
     updatedAt: iso(row.updated_at) ?? new Date(0).toISOString(),
@@ -655,6 +660,45 @@ export async function archiveItem(userId: string, slug: string): Promise<void> {
     await client.query("select app_log_access($1::uuid,'briefing.archive','app',$2::jsonb)", [
       item.id,
       JSON.stringify({ slug }),
+    ]);
+  });
+}
+
+/**
+ * The owner control behind the per-item source-date switch (migration 0020).
+ *
+ * Turning the switch on requires a source time: the guard trigger records
+ * `source_date` from `source_mtime` only when one exists, and the control is
+ * disabled in the UI when the item has none. The function refuses the same
+ * case server-side. Turning it off clears `source_date` through the trigger
+ * and never moves the activity key. The trigger owns `source_date`; this
+ * function writes only the switch.
+ */
+export async function setSourceDateHonor(
+  userId: string,
+  slug: string,
+  honor: boolean,
+): Promise<void> {
+  await withUser(userId, async (client) => {
+    const result = await client.query<{ id: string; source_mtime: Timestamp }>(
+      `select id, source_mtime
+         from items
+        where slug = $1 and tombstoned_at is null
+        limit 1`,
+      [slug],
+    );
+    const item = result.rows[0];
+    if (!item) throw new Error("item not found");
+    if (honor && item.source_mtime === null) {
+      throw new Error("item has no source time");
+    }
+    await client.query(
+      "update items set honor_source_date = $2, updated_at = now() where id = $1",
+      [item.id, honor],
+    );
+    await client.query("select app_log_access($1::uuid,'briefing.source_date','app',$2::jsonb)", [
+      item.id,
+      JSON.stringify({ slug, honor }),
     ]);
   });
 }

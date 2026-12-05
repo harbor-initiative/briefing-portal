@@ -121,6 +121,10 @@ export default async function ReaderPage({ params, searchParams }: Props) {
         status: item.status,
         schemaVersion: item.schemaVersion ?? null,
         gitStatus: item.gitStatus,
+        activityAt: item.activityAt,
+        sourceDate: item.sourceDate,
+        sourceMtime: item.sourceMtime,
+        honorSourceDate: item.honorSourceDate,
       }}
     >
       {contentToken ? <ReaderSession /> : null}
