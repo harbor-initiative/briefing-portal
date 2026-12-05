@@ -341,6 +341,7 @@ scope column lists route scopes before conditional scopes.
 | `theme` | string or null | Up to 40 characters |
 | `interactive` | boolean | Requires `interactive` |
 | `publish` | boolean | Requires `publish`; otherwise a draft |
+| `honorSourceDate` | boolean | Optional, create-only source-date switch. Takes effect only when the item has a source write time; a create here has none, so the item starts at its arrival and `sourceDate` stays null |
 | `run_id` | string | Optional provenance, up to 200 characters |
 | `model` | string | Optional provenance, up to 120 characters |
 | `prompt_hash` | string | Optional provenance, up to 128 characters |
@@ -348,10 +349,11 @@ scope column lists route scopes before conditional scopes.
 | `pattern_version` | integer | Optional provenance, 0 or greater |
 
 `PUT /briefings/{slug}` accepts the same fields except `slug`, plus
-`base_changeset_id` (UUID or null) for compare-and-swap. `title` and `html` are
-required; this is a full content replacement, not a patch. Sending
-`publish: true` on a draft publishes it in the same operation if the key has
-`publish`.
+`base_changeset_id` (UUID or null) for compare-and-swap. It does not accept
+`honorSourceDate`: an update that sends it is ignored and the stored switch does
+not change. `title` and `html` are required; this is a full content replacement,
+not a patch. Sending `publish: true` on a draft publishes it in the same
+operation if the key has `publish`.
 
 A briefing read returns metadata and the current manifest, not HTML bytes:
 
@@ -366,10 +368,19 @@ A briefing read returns metadata and the current manifest, not HTML bytes:
     "status": "draft",
     "interactive": false,
     "currentChangesetId": "11111111-1111-1111-1111-111111111111",
+    "activityAt": "2026-12-05T09:00:00.000Z",
+    "sourceDate": null,
+    "honorSourceDate": false,
     "files": []
   }
 }
 ```
+
+The read exposes the activity key as `activityAt`, the recorded source write
+time as `sourceDate`, and the per-item switch as `honorSourceDate`. List
+entries use the same record. `sourceDate` is set when the switch was honoured
+and the item has a source write time. A later content change can move
+`activityAt`; `sourceDate` does not move, and turning the switch off clears it.
 
 `PUT` returns `200`; `POST` returns `201`.
 
