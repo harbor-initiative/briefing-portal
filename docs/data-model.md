@@ -84,7 +84,11 @@ Key columns and constraints:
   single tie group. The backfill and the insert path differ at one boundary:
   the backfill never dates a row before its creation, while the trigger's
   insert branch takes the source write time, which can precede creation — a row
-  inserted with an old `source_mtime` stores that older instant.
+  inserted with an old `source_mtime` stores that older instant. The backfill
+  statement is raise-only and safe to re-apply: it lifts a key older than the
+  corrected expression and never lowers one. A value it caps at `now()` is
+  re-capped to each re-run's clock, so a later re-apply moves such a row to that
+  run's `now()` rather than leaving it untouched.
 - Two partial indexes over the Library's visible set serve its recency sorts:
   `items_activity_idx (activity_at desc, id)` and `items_added_idx
   (created_at desc, source_mtime desc nulls last, id)`, both restricted to

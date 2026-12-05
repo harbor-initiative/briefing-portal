@@ -287,6 +287,99 @@ describe("items.activity_at", () => {
     });
   });
 
+  it("raise-only holds: a re-apply never lowers a key that already holds a later instant", async () => {
+    const forward = await readMigration(FORWARD);
+    const down = await readMigration(DOWN);
+    const fix = await readMigration(FIX);
+
+    await withRollback(migratePool, async (client) => {
+      freshCategory("raise-only");
+      // Created 2026-01-01 with no source write, no publish and no changeset,
+      // so the corrected expression computes the creation time.
+      const item = randomUUID();
+      await client.query("set local role ingest_runtime");
+      await client.query(
+        `insert into public.items
+           (id, slug, title, type, category, status, created_at,
+            source_sha256, created_by)
+         values ($1, $2, 'Raise-only fixture', 'report', $3, 'draft',
+                 '2026-01-01T00:00:00Z', 'sha-raise', $4)`,
+        [item, `raise-only-${item.slice(0, 8)}`, category, owner.id],
+      );
+      await client.query("reset role");
+
+      await client.query(down);
+      await client.query(forward);
+
+      // Pin the key to a LATER instant than the corrected expression computes,
+      // the way a row the trigger already moved forward would. The raise-only
+      // predicate must leave it untouched on a re-apply; without the predicate
+      // the re-apply drags it back down to the computed value.
+      await client.query("alter table public.items disable trigger items_activity_touch_trigger");
+      await client.query("set local role ingest_runtime");
+      const pinned = await client.query(
+        "update public.items set activity_at = '2026-06-01T00:00:00Z' where id = $1::uuid",
+        [item],
+      );
+      expect(pinned.rowCount, `pin for ${item} updated no row`).toBe(1);
+      await client.query("reset role");
+      await client.query("alter table public.items enable trigger items_activity_touch_trigger");
+
+      // Re-apply the corrected file, the way a database that already ran it would.
+      await client.query(fix);
+
+      await client.query("set local role ingest_runtime");
+      const after = await client.query<{ activity_at: Date }>(
+        "select activity_at from public.items where id = $1::uuid",
+        [item],
+      );
+      await client.query("reset role");
+      expect(after.rows[0]!.activity_at.toISOString()).toBe("2026-06-01T00:00:00.000Z");
+    });
+  });
+
+  it("the outer now() cap holds: a future created_at is capped at the run clock", async () => {
+    const forward = await readMigration(FORWARD);
+    const down = await readMigration(DOWN);
+    const fix = await readMigration(FIX);
+
+    await withRollback(migratePool, async (client) => {
+      freshCategory("future-cap");
+      // A future created_at makes the greatest() term land past the clock. The
+      // source term is already capped by its own inner least, so created_at is
+      // the term that exercises the outer least(..., now()).
+      const item = randomUUID();
+      await client.query("set local role ingest_runtime");
+      await client.query(
+        `insert into public.items
+           (id, slug, title, type, category, status, created_at,
+            source_sha256, created_by)
+         values ($1, $2, 'Future created fixture', 'report', $3, 'draft',
+                 '2099-01-01T00:00:00Z', 'sha-future-created', $4)`,
+        [item, `future-created-${item.slice(0, 8)}`, category, owner.id],
+      );
+      await client.query("reset role");
+
+      await client.query(down);
+      await client.query(forward);
+      await client.query(fix);
+
+      const runClock = await client.query<{ run_clock: Date }>("select now() as run_clock");
+      const runClockMs = runClock.rows[0]!.run_clock.getTime();
+      await client.query("set local role ingest_runtime");
+      const after = await client.query<{ activity_at: Date }>(
+        "select activity_at from public.items where id = $1::uuid",
+        [item],
+      );
+      await client.query("reset role");
+      const afterMs = new Date(after.rows[0]!.activity_at).getTime();
+      // The key is the run clock, not the future created_at. Deleting the outer
+      // least(..., now()) stores 2099 and this assertion fails.
+      expect(afterMs).toBeLessThanOrEqual(runClockMs);
+      expect(after.rows[0]!.activity_at.toISOString()).not.toBe("2099-01-01T00:00:00.000Z");
+    });
+  });
+
   it("recomputes a stale key on a re-apply instead of only filling NULLs", async () => {
     const forward = await readMigration(FORWARD);
     const down = await readMigration(DOWN);
