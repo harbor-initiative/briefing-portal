@@ -36,9 +36,9 @@ import {
 import styles from "@/components/reader/reader.module.css";
 import { ReaderProgressLine, useReaderProgress } from "@/components/reader-progress";
 import { ChangesetHistory } from "@/components/reader-session";
-import { formatDate, formatText } from "@/components/format";
+import { formatDate, formatText, shouldShowOriginally } from "@/components/format";
 import { ShareForm } from "@/components/share-form";
-import { ItemControls, ShareList } from "@/components/share-list";
+import { ItemControls, ShareList, SourceDateControl } from "@/components/share-list";
 import type { Annotation } from "@/lib/annotations";
 import type { PreferenceTheme, UserPreferences } from "@/lib/preferences-shared";
 import type {
@@ -63,6 +63,14 @@ export type ReaderDetails = {
   status: string;
   schemaVersion: number | null;
   gitStatus: string | null;
+  /** The activity key (0017); the "Originally" line compares against it. */
+  activityAt: string;
+  /** Recorded source write time (0020); null when the switch is off. */
+  sourceDate: string | null;
+  /** Source file write time as the ingester last saw it; null without one. */
+  sourceMtime: string | null;
+  /** The per-item source-date switch (0020). */
+  honorSourceDate: boolean;
 };
 
 export type ReaderWorkspaceProps = {
@@ -923,6 +931,13 @@ export function ReaderWorkspace({
                 <dt>Changed</dt>
                 <dd>{formatDate(details.updatedAt)}</dd>
               </div>
+              {details.sourceDate &&
+              shouldShowOriginally(details.sourceDate, details.activityAt) ? (
+                <div className={styles.detailsRow}>
+                  <dt>Originally</dt>
+                  <dd>{formatDate(details.sourceDate)}</dd>
+                </div>
+              ) : null}
               {currentChangesetId ? (
                 <div className={styles.detailsRow}>
                   <dt>Changeset</dt>
@@ -983,6 +998,12 @@ export function ReaderWorkspace({
                   slug={slug}
                   status={details.status}
                   latestChangesetId={currentChangesetId}
+                />
+                <SourceDateControl
+                  slug={slug}
+                  sourceDate={details.sourceDate}
+                  sourceMtime={details.sourceMtime}
+                  honorSourceDate={details.honorSourceDate}
                 />
               </section>
             ) : null}

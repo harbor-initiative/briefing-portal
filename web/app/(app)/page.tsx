@@ -3,7 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { formatDate, formatText, formatTimeAgo } from "@/components/format";
+import {
+  formatDate,
+  formatText,
+  formatTimeAgo,
+  shouldShowOriginally,
+} from "@/components/format";
 import { FileActions } from "@/components/index/file-actions";
 import { FilterSummary } from "@/components/index/filter-summary";
 import { ItemRow } from "@/components/item-row";
@@ -129,6 +134,10 @@ function IndexTable({ library, sort }: { library: LibraryResult; sort: IndexSort
                       <time dateTime={stamp} title={stamp}>
                         {formatTimeAgo(stamp)}
                       </time>
+                      {item.sourceDate &&
+                      shouldShowOriginally(item.sourceDate, item.activityAt) ? (
+                        <span>Originally {formatDate(item.sourceDate)}</span>
+                      ) : null}
                       <span>{TYPE_LABELS[item.type] ?? item.type}</span>
                       <span>{formatText(item.category || "Uncategorised")}</span>
                       {item.status !== "published" ? (
@@ -138,6 +147,10 @@ function IndexTable({ library, sort }: { library: LibraryResult; sort: IndexSort
                   </div>
                 </div>
                 <p className={styles.rowMeta}>
+                  {item.sourceDate &&
+                  shouldShowOriginally(item.sourceDate, item.activityAt) ? (
+                    <span>Originally {formatDate(item.sourceDate)}</span>
+                  ) : null}
                   {item.contentKind === "semantic" ? <span>Semantic</span> : null}
                   {item.contentKind === "interactive" || item.interactive ? (
                     <span>Interactive</span>

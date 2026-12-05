@@ -24,6 +24,9 @@ const ITEM: Item = {
   currentChangesetId: null,
   publishedAt: null,
   activityAt: "2026-12-01T00:00:00.000Z",
+  sourceDate: null,
+  sourceMtime: null,
+  honorSourceDate: false,
   tombstonedAt: null,
   createdAt: "2026-06-01T00:00:00.000Z",
   updatedAt: "2026-12-01T00:00:00.000Z",
@@ -48,5 +51,44 @@ describe("ItemRow stamp", () => {
     );
     expect(html).toMatch(/datetime="2026-12-01T00:00:00\.000Z"/i);
     expect(html).not.toMatch(/datetime="2026-06-01T00:00:00\.000Z"/i);
+  });
+});
+
+describe("ItemRow Originally line", () => {
+  const HONORED: Item = {
+    ...ITEM,
+    // Noon UTC so the rendered local date is Jan 3 in every US timezone; the
+    // midnight instant would render as Jan 2 under EST.
+    sourceDate: "2026-01-03T12:00:00.000Z",
+    sourceMtime: "2026-01-03T12:00:00.000Z",
+    honorSourceDate: true,
+  };
+
+  it("renders the recorded source date when it differs from the activity key by more than a day", () => {
+    const html = renderToStaticMarkup(
+      <ItemRow item={HONORED} variant="index" sort="newest" />,
+    );
+    expect(html).toContain("Originally");
+    // en renders month-then-day; accept either order so the assertion pins
+    // the instant, not the locale's layout.
+    expect(html).toMatch(/Jan 3,? 2026/);
+  });
+
+  it("omits the line when the source date is within a day of the activity key", () => {
+    const html = renderToStaticMarkup(
+      <ItemRow
+        item={{ ...HONORED, sourceDate: "2026-11-30T12:00:00.000Z" }}
+        variant="index"
+        sort="newest"
+      />,
+    );
+    expect(html).not.toContain("Originally");
+  });
+
+  it("omits the line when no source date is recorded", () => {
+    const html = renderToStaticMarkup(
+      <ItemRow item={ITEM} variant="index" sort="newest" />,
+    );
+    expect(html).not.toContain("Originally");
   });
 });

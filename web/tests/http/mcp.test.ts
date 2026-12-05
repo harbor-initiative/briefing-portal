@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -5,8 +6,10 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPool } from "../harness/db";
 import {
   createAgentKeyFixture,
+  deleteItemFixtures,
   ensureOwnerFixture,
   openAgentGateFixture,
+  withIngest,
   type OwnerFixture,
 } from "../harness/fixtures";
 import { appRequest, startNextServer, type NextServer } from "../harness/http";
@@ -119,4 +122,49 @@ describe("MCP streamable HTTP", () => {
     });
     expect([401, 406]).toContain(response.status);
   });
+});
+
+describe("MCP create_briefing source-date field", () => {
+  it("carries honor_source_date through to the created item", async () => {
+    const key = await createAgentKeyFixture(appPool, owner.id, {
+      scopes: ["read", "content"],
+    });
+    cleanups.push(key.cleanup);
+
+    const call = await rpc(key.secret, {
+      jsonrpc: "2.0",
+      id: 5,
+      method: "tools/call",
+      params: {
+        name: "create_briefing",
+        arguments: {
+          slug: `mcp-source-date-${randomUUID().slice(0, 8)}`,
+          title: "MCP source-date create",
+          html: "<h1>MCP source-date create</h1><p>Migration 0020 evidence.</p>",
+          honor_source_date: true,
+        },
+      },
+    });
+    expect(call.status).toBe(200);
+    const called = JSON.parse(call.body) as {
+      result?: { content?: Array<{ type: string; text?: string }> };
+    };
+    const text = called.result?.content?.[0]?.text ?? "";
+    const payload = JSON.parse(text) as {
+      data: { id: string; slug: string; honorSourceDate: boolean };
+    };
+    // The MCP snake_case field reaches the REST contract as honorSourceDate
+    // and the create path stores the switch.
+    expect(payload.data.honorSourceDate).toBe(true);
+
+    const stored = await withIngest(migratePool, (client) =>
+      client.query<{ honor_source_date: boolean }>(
+        "select honor_source_date from public.items where id = $1::uuid",
+        [payload.data.id],
+      ),
+    );
+    expect(stored.rows[0]!.honor_source_date).toBe(true);
+
+    await deleteItemFixtures(migratePool, [payload.data.id]);
+  }, 60_000);
 });

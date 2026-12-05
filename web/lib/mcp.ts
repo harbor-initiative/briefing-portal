@@ -466,7 +466,7 @@ const TOOLS: readonly McpTool[] = [
   {
     name: "create_briefing",
     description:
-      "Create a draft changeset from HTML. Content scope; interactive=true adds the interactive scope and publish=true adds the publish scope. Draft unless publish=true.",
+      "Create a draft changeset from HTML. Content scope; interactive=true adds the interactive scope and publish=true adds the publish scope. Draft unless publish=true. honor_source_date is the per-item source-date switch and rides on create only.",
     inputSchema: objectSchema(
       {
         slug: stringProperty(80, 1),
@@ -483,6 +483,11 @@ const TOOLS: readonly McpTool[] = [
         interactive: { type: "boolean" },
         html: { type: "string", minLength: 1 },
         publish: { type: "boolean" },
+        honor_source_date: {
+          type: "boolean",
+          description:
+            "Per-item source-date switch (0020). When true and the item has a source write time, the item starts at that time instead of its arrival time. Create-only.",
+        },
         ...PROVENANCE_JSON,
       },
       ["title", "html"],
@@ -500,16 +505,25 @@ const TOOLS: readonly McpTool[] = [
         interactive: z.boolean().optional(),
         html: z.string().min(1),
         publish: z.boolean().optional(),
+        honor_source_date: z.boolean().optional(),
         ...provenanceFields,
       })
       .strict(),
     operation: "briefings.create",
-    run: (args, context) =>
-      callRest(context, "create_briefing", {
+    run: (args, context) => {
+      // The MCP surface speaks snake_case; the REST contract names the field
+      // honorSourceDate (briefing-portal#20). Map it here so the create path
+      // stays the only writer.
+      const { honor_source_date, ...body } = args;
+      return callRest(context, "create_briefing", {
         method: "POST",
         path: "/api/v1/briefings",
-        body: args,
-      }),
+        body:
+          honor_source_date === undefined
+            ? body
+            : { ...body, honorSourceDate: honor_source_date },
+      });
+    },
   },
   {
     name: "update_briefing",

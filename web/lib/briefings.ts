@@ -90,6 +90,13 @@ export type BriefingInput = Provenance & {
   interactive?: boolean;
   html: string;
   publish?: boolean;
+  /**
+   * Per-item source-date switch (0020). Create-only: the field rides on POST
+   * and is not accepted on updates until a follow-up route exists (mercer's
+   * decision on briefing-portal#20). Without a source time the switch records
+   * nothing; the item simply starts at its arrival time.
+   */
+  honorSourceDate?: boolean;
   /** Optional optimistic-concurrency guard for PUT. */
   base_changeset_id?: string | null;
 };
@@ -274,6 +281,9 @@ type ItemRow = {
   status: string;
   current_changeset_id: string | null;
   published_at: Date | null;
+  activity_at: Date | null;
+  source_date: Date | null;
+  honor_source_date: boolean;
   tombstoned_at: Date | null;
   created_at: Date;
   updated_at: Date;
@@ -354,6 +364,15 @@ export type BriefingRecord = {
   status: string;
   currentChangesetId: string | null;
   publishedAt: string | null;
+  /** Latest activity key (0017), read-exposed per the 0020 contract. */
+  activityAt: string | null;
+  /**
+   * Source write time recorded when the source-date switch was honoured
+   * (0020). Null when the switch is off or the item has no source time.
+   */
+  sourceDate: string | null;
+  /** Per-item source-date switch (0020); create-only from the agent side. */
+  honorSourceDate: boolean;
   tombstonedAt: string | null;
   createdAt: string | null;
   updatedAt: string | null;
@@ -380,6 +399,9 @@ function mapItem(row: ItemRow): BriefingRecord {
     status: row.status,
     currentChangesetId: row.current_changeset_id,
     publishedAt: asDate(row.published_at),
+    activityAt: asDate(row.activity_at),
+    sourceDate: asDate(row.source_date),
+    honorSourceDate: row.honor_source_date === true,
     tombstonedAt: asDate(row.tombstoned_at),
     createdAt: asDate(row.created_at),
     updatedAt: asDate(row.updated_at),
@@ -395,7 +417,8 @@ function mapItem(row: ItemRow): BriefingRecord {
 const ITEM_SELECT = `
   select i.id, i.slug, i.rel_path, i.title, i.summary, i.type, i.category,
          i.tags, i.theme, i.interactive, i.status, i.current_changeset_id,
-         i.published_at, i.tombstoned_at, i.created_at, i.updated_at,
+         i.published_at, i.activity_at, i.source_date, i.honor_source_date,
+         i.tombstoned_at, i.created_at, i.updated_at,
          i.entry_path, i.mime, i.content_kind, i.schema_version, c.files,
          case when i.agent_identity_deleted then 'Deleted agent'
               else ai.name end as agent_name
@@ -1234,9 +1257,9 @@ export async function createBriefingWithClient(
         `insert into items
            (id, slug, title, summary, type, category, tags, theme, interactive,
             status, published_at, created_by, created_by_agent, entry_path, mime,
-            content_kind, schema_version, search_text)
+            content_kind, schema_version, search_text, honor_source_date)
          values ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11,$12,$13,'index.html',
-                 'text/html; charset=utf-8',$14,$15,$16)`,
+                 'text/html; charset=utf-8',$14,$15,$16,$17::boolean)`,
         [
           itemId,
           slug,
@@ -1254,6 +1277,7 @@ export async function createBriefingWithClient(
           prepared.contentKind,
           prepared.schemaVersion,
           `${input.title} ${summary} ${stripMarkup(html)}`.slice(0, 20_000),
+          input.honorSourceDate === true,
         ],
       );
     } catch (error) {

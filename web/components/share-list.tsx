@@ -6,6 +6,7 @@ import {
   revokeShareAction,
   rollbackItemAction,
   unpublishItemAction,
+  useSourceDateAction,
   type ItemActionState,
   type ShareListState,
 } from "@/app/actions";
@@ -91,6 +92,74 @@ export function ShareList({
         <ShareRow key={share.id} slug={slug} share={share} now={now} />
       ))}
     </ul>
+  );
+}
+
+/**
+ * The item-page owner control for the per-item source-date switch (0020).
+ *
+ * The checkbox is labelled "Use the original file date" and the value it acts
+ * on is visible beside it: the recorded source date when the switch is
+ * honoured, otherwise the source write time turning the switch on would use.
+ * Without a source time the control is disabled and explains why; the server
+ * action refuses the same case. The input is keyed on the stored state so a
+ * successful flip re-renders the checkbox in its new position.
+ */
+export function SourceDateControl({
+  slug,
+  sourceDate,
+  sourceMtime,
+  honorSourceDate,
+}: {
+  slug: string;
+  sourceDate: string | null;
+  sourceMtime: string | null;
+  honorSourceDate: boolean;
+}) {
+  const [state, action, pending] = useActionState(useSourceDateAction, INITIAL_ITEM);
+  const hasSourceTime = sourceMtime !== null;
+  const shownDate = sourceDate ?? sourceMtime;
+
+  return (
+    <form className="stack" action={action}>
+      <input type="hidden" name="slug" value={slug} />
+      <h3 className="section-title">Source date</h3>
+      <label className="check">
+        <input
+          key={`source-date-honor-${honorSourceDate ? "on" : "off"}`}
+          type="checkbox"
+          name="honor"
+          value="on"
+          defaultChecked={honorSourceDate}
+          disabled={!hasSourceTime}
+        />
+        <span>Use the original file date</span>
+      </label>
+      {hasSourceTime ? (
+        <p className="meta">
+          {shownDate
+            ? `Source write time: ${formatDate(shownDate)}.`
+            : "A source write time is available."}
+        </p>
+      ) : (
+        <p className="meta">
+          This item has no source file time, so there is no original date to use.
+        </p>
+      )}
+      {state.error ? (
+        <p className="inline-error" role="alert">
+          {state.error}
+        </p>
+      ) : null}
+      {state.ok ? (
+        <p className="meta" role="status" aria-live="polite">
+          {state.ok}
+        </p>
+      ) : null}
+      <button className="btn btn--ghost" type="submit" disabled={!hasSourceTime || pending}>
+        {pending ? "Saving…" : "Save"}
+      </button>
+    </form>
   );
 }
 

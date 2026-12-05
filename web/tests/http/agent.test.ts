@@ -5,6 +5,7 @@
  * Runs against a local `next dev` from the HTTP harness and the Docker
  * Postgres from `web/scripts/test-db.sh`.
  */
+import { randomUUID } from "node:crypto";
 import { rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +18,7 @@ import {
   deleteItemFixtures,
   ensureOwnerFixture,
   openAgentGateFixture,
+  withIngest,
   type OwnerFixture,
 } from "../harness/fixtures";
 import {
@@ -116,5 +118,91 @@ describe("agent item reach", () => {
 
     expect(response.status).toBe(413);
     expect(response.headers["set-cookie"]).toBeUndefined();
+  }, 60_000);
+});
+
+describe("agent create-only source-date field", () => {
+  it("carries honorSourceDate on create and ignores it on update", async () => {
+    const key = await createAgentKeyFixture(appPool, owner.id, {
+      scopes: ["read", "content"],
+    });
+    keyCleanups.push(key.cleanup);
+
+    const slug = `source-date-${randomUUID().slice(0, 8)}`;
+    const created = await appRequest("/api/v1/briefings", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key.secret}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        slug,
+        title: "Source-date create",
+        html: "<h1>Source-date create</h1><p>Migration 0020 evidence.</p>",
+        honorSourceDate: true,
+      }),
+    });
+    expect(created.status).toBe(201);
+    const body = JSON.parse(created.body) as {
+      data: {
+        id: string;
+        slug: string;
+        honorSourceDate: boolean;
+        sourceDate: string | null;
+        activityAt: string | null;
+      };
+    };
+    itemIds.push(body.data.id);
+    expect(body.data.honorSourceDate).toBe(true);
+    // The API create path has no source file: the switch records nothing and
+    // the item starts at arrival.
+    expect(body.data.sourceDate).toBeNull();
+    expect(body.data.activityAt).toBeTruthy();
+
+    const stored = await withIngest(migratePool, (client) =>
+      client.query<{
+        honor_source_date: boolean;
+        source_date: Date | null;
+        activity_at: Date;
+        created_at: Date;
+      }>(
+        "select honor_source_date, source_date, activity_at, created_at from public.items where id = $1::uuid",
+        [body.data.id],
+      ),
+    );
+    const row = stored.rows[0]!;
+    expect(row.honor_source_date).toBe(true);
+    expect(row.source_date).toBeNull();
+    // The create path inserts and then sets current_changeset_id in the same
+    // transaction; the unchanged changeset rule moves the key a few
+    // milliseconds past created_at. Both are arrival: the item did not start
+    // at a source date (there is none) and nothing retime it.
+    const driftMs = row.activity_at.getTime() - row.created_at.getTime();
+    expect(Math.abs(driftMs)).toBeLessThan(60_000);
+
+    // Create-only: the update schema does not accept honorSourceDate, so a
+    // PUT that carries the field cannot flip the stored switch.
+    const updated = await appRequest(`/api/v1/briefings/${slug}`, {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${key.secret}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        title: "Source-date create renamed",
+        html: "<h1>Source-date create renamed</h1><p>Migration 0020 evidence.</p>",
+        honorSourceDate: false,
+      }),
+    });
+    expect(updated.status).toBe(200);
+
+    const after = await withIngest(migratePool, (client) =>
+      client.query<{ honor_source_date: boolean; source_date: Date | null }>(
+        "select honor_source_date, source_date from public.items where id = $1::uuid",
+        [body.data.id],
+      ),
+    );
+    expect(after.rows[0]!.honor_source_date).toBe(true);
+    expect(after.rows[0]!.source_date).toBeNull();
   }, 60_000);
 });

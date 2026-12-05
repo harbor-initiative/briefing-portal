@@ -39,6 +39,8 @@ const createSchema = z.object({
   interactive: z.boolean().optional(),
   html: z.string().min(1),
   publish: z.boolean().optional(),
+  /** Per-item source-date switch (0020). Create-only; updates do not accept it. */
+  honorSourceDate: z.boolean().optional(),
   ...provenanceFields,
 });
 

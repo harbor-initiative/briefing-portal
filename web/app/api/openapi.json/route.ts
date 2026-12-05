@@ -149,7 +149,14 @@ const DETAILS: Record<string, OperationDetail> = {
     requestBody: body({
       type: "object",
       required: ["title", "html"],
-      properties: BRIEFING_WRITE_PROPERTIES,
+      properties: {
+        ...BRIEFING_WRITE_PROPERTIES,
+        honorSourceDate: {
+          type: "boolean",
+          description:
+            "Per-item source-date switch (create-only). When true and the item has a source write time, the item starts at that time instead of its arrival time.",
+        },
+      },
     }),
     success: { status: "201", description: "Created", schema: dataSchema("Briefing") },
   },
@@ -577,6 +584,14 @@ export function GET() {
             status: { enum: ["draft", "published", "archived"] },
             interactive: { type: "boolean" },
             currentChangesetId: { type: ["string", "null"], format: "uuid" },
+            activityAt: { type: ["string", "null"], format: "date-time" },
+            sourceDate: {
+              type: ["string", "null"],
+              format: "date-time",
+              description:
+                "Source write time recorded when the source-date switch was honoured; null when the switch is off or the item has no source time.",
+            },
+            honorSourceDate: { type: "boolean" },
             files: { type: "array", items: { type: "object" } },
           },
         },
