@@ -170,23 +170,33 @@ export async function createAgentKeyFixture(
   const secret = fixtureToken(32);
   const keyHash = sha256Hex(secret);
   const scopes = options.scopes ?? ["read", "content", "assets"];
+  const keyName = `http-key-${randomUUID()}`;
   const result = await withRequestRole(
     appPool,
     { role: "authenticated", userId: ownerId },
-    (client) =>
-      client.query<{ id: string }>(
+    async (client) => {
+      // 0019: agent_keys.agent_identity_id is NOT NULL; the owner creates the
+      // identity inline, the same way the key form does.
+      const identity = await client.query<{ id: string }>(
+        `insert into public.agent_identities (owner_user_id, name)
+         values ($1, $2) returning id`,
+        [ownerId, keyName],
+      );
+      return client.query<{ id: string }>(
         `insert into public.agent_keys
-           (name, key_hash, scopes, created_by, expires_at)
-         values ($1, $2, $3, $4, $5)
+           (name, key_hash, scopes, created_by, agent_identity_id, expires_at)
+         values ($1, $2, $3, $4, $5, $6)
          returning id`,
         [
-          `http-key-${randomUUID()}`,
+          keyName,
           keyHash,
           scopes,
           ownerId,
+          identity.rows[0]!.id,
           options.expiresAt ?? null,
         ],
-      ),
+      );
+    },
   );
 
   const id = result.rows[0]!.id;

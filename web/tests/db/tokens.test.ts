@@ -77,15 +77,25 @@ async function ensureGate(): Promise<void> {
 }
 
 async function createAgent(scopes: string[]): Promise<string> {
+  const keyName = `tokens-key-${randomUUID()}`;
   const result = await withRequestRole(
     appPool,
     { role: "authenticated", userId: ownerId },
-    (client) =>
-      client.query<{ id: string }>(
-        `insert into public.agent_keys (name, key_hash, scopes, created_by)
-         values ($1, $2, $3, $4) returning id`,
-        [`tokens-key-${randomUUID()}`, sha256Hex(fixtureToken()), scopes, ownerId],
-      ),
+    async (client) => {
+      // 0019: agent_keys.agent_identity_id is NOT NULL; the owner creates the
+      // identity inline, the same way the key form does.
+      const identity = await client.query<{ id: string }>(
+        `insert into public.agent_identities (owner_user_id, name)
+         values ($1, $2) returning id`,
+        [ownerId, keyName],
+      );
+      return client.query<{ id: string }>(
+        `insert into public.agent_keys
+           (name, key_hash, scopes, created_by, agent_identity_id)
+         values ($1, $2, $3, $4, $5) returning id`,
+        [keyName, sha256Hex(fixtureToken()), scopes, ownerId, identity.rows[0]!.id],
+      );
+    },
   );
   const id = result.rows[0]!.id;
   agentIds.push(id);

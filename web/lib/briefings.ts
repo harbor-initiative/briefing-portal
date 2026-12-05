@@ -397,10 +397,11 @@ const ITEM_SELECT = `
          i.tags, i.theme, i.interactive, i.status, i.current_changeset_id,
          i.published_at, i.tombstoned_at, i.created_at, i.updated_at,
          i.entry_path, i.mime, i.content_kind, i.schema_version, c.files,
-         k.name as agent_name
+         case when i.agent_identity_deleted then 'Deleted agent'
+              else ai.name end as agent_name
     from items i
     left join changesets c on c.id = i.current_changeset_id
-    left join agent_keys k on k.id = i.created_by_agent
+    left join agent_identities ai on ai.id = i.agent_identity_id
 `;
 
 async function readBriefingWithClient(

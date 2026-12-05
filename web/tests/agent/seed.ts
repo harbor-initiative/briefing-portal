@@ -175,16 +175,26 @@ export async function createAgentKey(
 ): Promise<AgentKeyFixture> {
   const secret = `bp_${fixtureToken(32)}`;
   const keyHash = createHash("sha256").update(secret, "utf8").digest("hex");
+  const keyName = `${name}-${randomUUID().slice(0, 8)}`;
   const result = await withRequestRole(
     appPool,
     { role: "authenticated", userId: ownerId },
-    (client) =>
-      client.query<{ id: string }>(
-        `insert into public.agent_keys (name, key_hash, scopes, created_by)
-         values ($1, $2, $3::text[], $4)
+    async (client) => {
+      // 0019: agent_keys.agent_identity_id is NOT NULL; the owner creates the
+      // identity inline, the same way the key form does.
+      const identity = await client.query<{ id: string }>(
+        `insert into public.agent_identities (owner_user_id, name)
+         values ($1, $2) returning id`,
+        [ownerId, keyName],
+      );
+      return client.query<{ id: string }>(
+        `insert into public.agent_keys
+           (name, key_hash, scopes, created_by, agent_identity_id)
+         values ($1, $2, $3::text[], $4, $5)
          returning id`,
-        [`${name}-${randomUUID().slice(0, 8)}`, keyHash, scopes, ownerId],
-      ),
+        [keyName, keyHash, scopes, ownerId, identity.rows[0]!.id],
+      );
+    },
   );
   const id = result.rows[0]?.id;
   if (!id) throw new Error("agent key was not created");
