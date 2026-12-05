@@ -5,6 +5,11 @@ import { cookies } from "next/headers";
 import { z } from "zod";
 import { signOut } from "@/lib/auth";
 import { createAgentKey, revokeAgentKey } from "@/lib/agent-keys";
+import {
+  AgentIdentityNameTakenError,
+  createAgentIdentity,
+  findAgentIdentity,
+} from "@/lib/agent-identities";
 import { withUser } from "@/lib/db";
 import { appOrigin } from "@/lib/env";
 import { readAgentKeysEnv } from "@/lib/gates";
@@ -338,8 +343,56 @@ export async function createKeyAction(
       ? new Date(Date.now() + parsed.data.expiryDays * 24 * 60 * 60 * 1000)
       : undefined;
 
+  // 0019: every key points at a durable identity. The form either selects an
+  // existing identity or names a new one inline; exactly one of the two wins.
+  const identityIdValue = field(formData, "identityId");
+  const identityNameValue = field(formData, "identityName").trim();
+  let agentIdentityId: string;
+  if (identityNameValue) {
+    // The column check is 1..200 (0019); the form matched the upper bound and
+    // wrongly rejected one-character names, which the database accepts.
+    if (identityNameValue.length > 200) {
+      return { error: "Keep the identity name within 200 characters." };
+    }
+    try {
+      const identity = await createAgentIdentity(user.id, identityNameValue);
+      agentIdentityId = identity.id;
+    } catch (error) {
+      if (error instanceof AgentIdentityNameTakenError) {
+        return {
+          error:
+            "An identity with that name already exists. Select it, or choose another name.",
+        };
+      }
+      return {
+        error: "Could not create the identity. The database may be unavailable.",
+      };
+    }
+  } else if (identityIdValue) {
+    // Validate before the query: a malformed value would otherwise reach
+    // `where id = $1::uuid` and raise 22P02 outside the try below. The form
+    // answers with the same error it uses for a missing identity.
+    const parsedIdentityId = UUID.safeParse(identityIdValue);
+    if (!parsedIdentityId.success) {
+      return { error: "That identity no longer exists. Choose another." };
+    }
+    const identity = await findAgentIdentity(user.id, parsedIdentityId.data);
+    if (!identity) {
+      return { error: "That identity no longer exists. Choose another." };
+    }
+    agentIdentityId = identity.id;
+  } else {
+    return { error: "Choose an identity, or name a new one." };
+  }
+
   try {
-    const key = await createAgentKey(user.id, parsed.data.name, scopes, expiresAt);
+    const key = await createAgentKey(
+      user.id,
+      parsed.data.name,
+      scopes,
+      agentIdentityId,
+      expiresAt,
+    );
     revalidatePath("/you/keys");
     return { secret: key.secret, keyName: parsed.data.name, scopes: key.scopes };
   } catch {

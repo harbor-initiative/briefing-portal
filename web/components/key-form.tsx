@@ -33,9 +33,16 @@ const GATE_REASON_LABEL: Record<AgentGateEvaluation["reason"], string> = {
 // Key creation (requirement)
 // ---------------------------------------------------------------------------
 
-export function KeyForm() {
+export function KeyForm({
+  identities,
+}: {
+  identities: { id: string; name: string }[];
+}) {
   const [state, formAction, pending] = useActionState(createKeyAction, INITIAL_KEY);
   const [copied, setCopied] = useState(false);
+  const [identityMode, setIdentityMode] = useState<"existing" | "new">(
+    identities.length > 0 ? "existing" : "new",
+  );
 
   async function copy() {
     if (!state.secret) return;
@@ -56,6 +63,61 @@ export function KeyForm() {
             Name
           </label>
           <input className="input" id="key-name" name="name" maxLength={80} required />
+        </div>
+        <div className="field">
+          <span className="label" id="key-identity-label">
+            Agent identity
+          </span>
+          <div className="checks checks--grid">
+            <label className="check">
+              <input
+                type="radio"
+                name="identityMode"
+                value="existing"
+                checked={identityMode === "existing"}
+                onChange={() => setIdentityMode("existing")}
+                disabled={identities.length === 0}
+              />
+              <span>Existing identity</span>
+            </label>
+            <label className="check">
+              <input
+                type="radio"
+                name="identityMode"
+                value="new"
+                checked={identityMode === "new"}
+                onChange={() => setIdentityMode("new")}
+              />
+              <span>Name a new identity</span>
+            </label>
+          </div>
+          {identityMode === "existing" ? (
+            <select
+              className="input"
+              name="identityId"
+              aria-labelledby="key-identity-label"
+              defaultValue={identities[0]?.id ?? ""}
+            >
+              {identities.map((identity) => (
+                <option key={identity.id} value={identity.id}>
+                  {identity.name}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <input
+              className="input"
+              name="identityName"
+              aria-labelledby="key-identity-label"
+              maxLength={200}
+              placeholder="Identity name"
+              required
+            />
+          )}
+          <p className="meta">
+            Keys point at a durable identity: rotating a key keeps the attribution, and two keys
+            can share one identity.
+          </p>
         </div>
         <fieldset className="field">
           <legend className="label">Scopes</legend>

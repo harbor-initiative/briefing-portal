@@ -109,14 +109,28 @@ async function createAgent(
   options: { createdBy?: string } = {},
 ): Promise<string> {
   const keyHash = sha256Hex(fixtureToken());
+  const keyName = `rls-key-${randomUUID()}`;
+  const createdBy = options.createdBy ?? ownerId;
+  // 0019: agent_keys.agent_identity_id is NOT NULL. The identity may belong
+  // to a member (createdBy), and the owner session cannot set another user's
+  // owner_user_id, so it is written through the BYPASSRLS fixture role.
+  const identityId = await migrateAsIngest(async (client) => {
+    const result = await client.query<{ id: string }>(
+      `insert into public.agent_identities (owner_user_id, name)
+       values ($1, $2) returning id`,
+      [createdBy, keyName],
+    );
+    return result.rows[0]!.id;
+  });
   const result = await withRequestRole(
     appPool,
     { role: "authenticated", userId: ownerId },
     (client) =>
       client.query<{ id: string }>(
-        `insert into public.agent_keys (name, key_hash, scopes, created_by)
-         values ($1, $2, $3, $4) returning id`,
-        [`rls-key-${randomUUID()}`, keyHash, scopes, options.createdBy ?? ownerId],
+        `insert into public.agent_keys
+           (name, key_hash, scopes, created_by, agent_identity_id)
+         values ($1, $2, $3, $4, $5) returning id`,
+        [keyName, keyHash, scopes, createdBy, identityId],
       ),
   );
   const id = result.rows[0]!.id;

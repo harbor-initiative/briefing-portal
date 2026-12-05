@@ -5,6 +5,7 @@ import { closeAgentGateAction, revokeKeyAction } from "@/app/actions";
 import { EmptyState } from "@/components/feedback";
 import { formatDate } from "@/components/format";
 import { AgentGatePanel, GrantForm, GrantList, KeyForm } from "@/components/key-form";
+import { listAgentIdentities } from "@/lib/agent-identities";
 import { listAgentKeys } from "@/lib/agent-keys";
 import { getAgentGate, getLibrary, listAgentKeyGrants } from "@/lib/queries";
 import { getSessionUser } from "@/lib/session";
@@ -17,12 +18,13 @@ export default async function AgentKeysPage() {
   if (!user) redirect("/login");
   if (!user.isOwner) redirect("/you");
 
-  const [keys, activeKeys, gate, library, grants] = await Promise.all([
+  const [keys, activeKeys, gate, library, grants, identities] = await Promise.all([
     listAgentKeys(user.id),
     listAgentKeys(user.id, true),
     getAgentGate(user.id),
     getLibrary(user.id),
     listAgentKeyGrants(user.id),
+    listAgentIdentities(user.id),
   ]);
   const activeKeyIds = new Set(activeKeys.map((key) => key.id));
 
@@ -46,8 +48,8 @@ export default async function AgentKeysPage() {
       <header className="page-head">
         <h1 className="page-title">Agent keys</h1>
         <p className="lede">
-          A key is an agent identity. It can only do what its scopes allow, and it never carries your
-          session.
+          A key is a credential for a durable agent identity. It can only do what its scopes
+          allow, and it never carries your session.
         </p>
       </header>
 
@@ -89,7 +91,7 @@ export default async function AgentKeysPage() {
         </section>
       ) : null}
 
-      {gate.open ? <KeyForm /> : null}
+      {gate.open ? <KeyForm identities={identities} /> : null}
 
       <section aria-labelledby="existing-title">
         <div className="section-head">
@@ -123,6 +125,7 @@ export default async function AgentKeysPage() {
                 </div>
                 <p className="meta">
                   <span>Created {formatDate(key.createdAt)}</span>
+                  <span>Identity {key.identityName ?? "unknown"}</span>
                   <span>Last used {key.lastUsedAt ? formatDate(key.lastUsedAt) : "never"}</span>
                   <span>Expires {key.expiresAt ? formatDate(key.expiresAt) : "never"}</span>
                 </p>

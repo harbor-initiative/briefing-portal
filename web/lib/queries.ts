@@ -851,10 +851,12 @@ export async function getItem(userId: string, slug: string): Promise<ReaderItem 
       }
     >(
       `select ${ITEM_COLUMNS}, c.files, c.id as latest_changeset_id,
-              c.git_status, ak.name as agent_name
+              c.git_status,
+              case when i.agent_identity_deleted then 'Deleted agent'
+                   else ai.name end as agent_name
          from items i
          left join changesets c on c.id = i.current_changeset_id
-         left join agent_keys ak on ak.id = i.created_by_agent
+         left join agent_identities ai on ai.id = i.agent_identity_id
         where i.slug = $1 and i.tombstoned_at is null
         limit 1`,
       [slug],
