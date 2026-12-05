@@ -57,14 +57,19 @@ must never be enabled on a normal instance. See [Demo](demo.md).
 
 | Variable | Purpose | Local example | Production rule |
 |---|---|---|---|
-| `DATABASE_URL` | Pooled application connection for `app_runtime` | `postgres://app_runtime:app@127.0.0.1:5432/brief_portal` | Login role with no superuser, no `BYPASSRLS`, no `service_role` membership, and no ownership of `items` |
+| `APP_DATABASE_URL` | Pooled `app_runtime` connection. Takes precedence over `DATABASE_URL`; set it on any host where a platform integration manages `DATABASE_URL`. | Unset (optional) | Same role contract as `DATABASE_URL`; the live-session guard checks whichever variable the app pool resolved |
+| `DATABASE_URL` | Pooled application connection for `app_runtime` | `postgres://app_runtime:***@127.0.0.1:5432/brief_portal` | Login role with no superuser, no `BYPASSRLS`, no `service_role` membership, and no ownership of `items` |
 | `AUTH_DATABASE_URL` | Auth.js adapter and setup connection for `auth_runtime` | `postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal` | Separate login role; never exposed to the app pool |
 | `MIGRATE_DATABASE_URL` | Unpooled migration connection for `migrator` | `postgres://migrator:migrate@127.0.0.1:5432/brief_portal` | Only the migration job receives it; never the app runtime |
 
-The app checks the live `DATABASE_URL` session before serving. It refuses a role
-that is a superuser, has `BYPASSRLS`, is a member of `service_role`, or owns the
-`items` table. The role must still be able to become `anon` and `authenticated`
-within a transaction; `app_runtime` is created `NOINHERIT` for that reason.
+The app pool reads `APP_DATABASE_URL` first and falls back to `DATABASE_URL`.
+The app checks the live session of the resolved connection string before
+serving. It refuses a role that is a superuser, has `BYPASSRLS`, is a member
+of `service_role`, or owns the `items` table. The refusal logs
+`unsafe DATABASE_URL role <name>: …`; the message names `DATABASE_URL` by
+tradition even when the pool resolved `APP_DATABASE_URL`. The role must still
+be able to become `anon` and `authenticated` within a transaction;
+`app_runtime` is created `NOINHERIT` for that reason.
 
 `AUTH_DATABASE_URL` falls back to `DATABASE_URL` when absent in the library
 code, but the intended and documented deployment uses a separate

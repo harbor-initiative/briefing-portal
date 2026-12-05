@@ -107,6 +107,11 @@ in-app digest feed does not depend on email.
 
 ### The app reports an unsafe role
 
+| Symptom | Cause and fix |
+|---|---|
+| App logs carry `unsafe DATABASE_URL role <name>: …` while `/healthz` returns `{"ok":false}` | The app pool connected as a role that is a superuser, has `BYPASSRLS`, is a `service_role` member, or owns `items`. The probe body never names the role; the log line does. On Neon with the Vercel Marketplace integration this usually means the integration rewrote `DATABASE_URL` to the project owner. Set `APP_DATABASE_URL` to the `app_runtime` DSN. Never loosen `assertAppRole` |
+| `{"ok":false}` on a fresh deployment while older instances keep answering | New instances fail the role check after an integration rewrote `DATABASE_URL`; warm instances keep serving from the role checked at startup. Fix the app pool's connection string (`APP_DATABASE_URL`), not the guard |
+
 The exact refusal names one or more of `superuser`, `bypassrls`,
 `service_role`, or `owns_items`. Create a dedicated `app_runtime` role and use
 its DSN. Do not reuse the Neon owner, the migrator, or the ingest role for

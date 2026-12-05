@@ -14,11 +14,21 @@ function poolFor(url: string, max: number): Pool {
   });
 }
 
+/**
+ * The app pool's connection string. APP_DATABASE_URL wins when set, because
+ * a platform integration (Neon on Vercel Marketplace, for example) owns and
+ * rewrites DATABASE_URL. DATABASE_URL remains the fallback. assertAppRole
+ * runs on whatever string this resolves to.
+ */
+export function appConnectionString(): string {
+  const url = process.env.APP_DATABASE_URL || process.env.DATABASE_URL;
+  if (!url) throw new Error("APP_DATABASE_URL or DATABASE_URL is not set");
+  return url;
+}
+
 export function getAppPool(): Pool {
   if (!appPool) {
-    const url = process.env.DATABASE_URL;
-    if (!url) throw new Error("DATABASE_URL is not set");
-    appPool = poolFor(url, 10);
+    appPool = poolFor(appConnectionString(), 10);
   }
   return appPool;
 }
