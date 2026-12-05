@@ -30,8 +30,11 @@ and do not promise upgrade compatibility.
   stamp of the active sort. Saved collections, digests and the Today reading
   lists keep their previous keys in this change.
 - Library and search cursors are payload version 2. A version-1 cursor is
-  rejected, and the page restarts from the first row rather than paging a mixed
-  key.
+  rejected rather than paging a mixed key: the page comes back empty and each
+  view keeps the expired-cursor state it already had. The Library reads
+  **This page link has expired** with a **Back to the first page** link, and
+  search reads **No more matches** with a **Back to first results** link.
+  Neither view restarts from the first row on its own.
 
 ## [0.1.0-rc.5] - 2026-12-04
 

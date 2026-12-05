@@ -23,11 +23,16 @@ alter table public.items add column if not exists activity_at timestamptz;
 --  the migration reports success.
 --
 --  Under web/scripts/migrate.ts no request can observe the gap: that runner
---  wraps each file in begin/commit, so the table locks are held to commit. The
---  psql path (web/scripts/test-db.sh and CI) applies statement by statement, so
---  a raise exits before the restore and leaves both tables with the force off
---  and `activity_at` nullable. No request role owns either table, so the
---  exposure is nil, but the guarantee belongs to the runner, not to this file.
+--  wraps each file in begin/commit, so the table locks are held to commit. A
+--  hand-run `psql -f` is the only path that can persist the failure state: it
+--  applies statement by statement, so a raise exits before the restore and
+--  leaves both tables with the force off, `activity_at` nullable with no
+--  default, and `items_activity_touch_trigger` absent, because this file drops
+--  the trigger before the backfill and recreates it at the end. AGENTS.md
+--  forbids that path. web/scripts/test-db.sh and CI feed the file to psql the
+--  same way, but both run with ON_ERROR_STOP=1 and discard the database, so
+--  neither can persist it. No request role owns either table, so the exposure
+--  is nil, but the guarantee belongs to the runner, not to this file.
 alter table public.items no force row level security;
 alter table public.changesets no force row level security;
 
@@ -42,13 +47,25 @@ drop trigger if exists items_activity_touch_trigger on public.items;
 --  those rows stale forever. Raising only, never lowering, repairs exactly those
 --  rows and leaves alone a key the trigger already moved to a later instant.
 --  Re-running the statement is harmless.
+--
+--  All four times are `greatest` terms, and `created_at` is one of them always.
+--  A source file can be written before the row that records it exists, so a
+--  `case` that swapped `created_at` for the source term would backfill an item
+--  to an instant before it was created. `created_at` is NOT NULL, so the
+--  `greatest` is never NULL and the self-check below cannot see a null row.
+--
+--  The source term keeps a bare `case` with no `else`, because PostgreSQL
+--  `least` and `greatest` ignore NULL arguments: `least(source_mtime, now())`
+--  on a NULL `source_mtime` returns `now()`, which would then win the
+--  `greatest` and stamp every source-less item with the migration clock. The
+--  no-`else` `case` yields NULL there, so `greatest` skips the term.
 with computed as (
   select i.id,
          least(
            greatest(
+             i.created_at,
              case
                when i.source_mtime is not null then least(i.source_mtime, now())
-               else i.created_at
              end,
              i.published_at,
              c.created_at

@@ -5,7 +5,7 @@
  * Fixtures are written as the BYPASSRLS ingest role; reads go through the same
  * `getLibrary` the page calls, as an authenticated owner.
  */
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -226,6 +226,60 @@ describe("items.activity_at", () => {
     });
   });
 
+  it("backfills a source write older than the row's creation to the creation time", async () => {
+    const forward = await readMigration(FORWARD);
+    const down = await readMigration(DOWN);
+
+    await withRollback(migratePool, async (client) => {
+      freshCategory("backfill-created");
+      // Row 1 is the case the review measured: created after the source file
+      // was written, with no current changeset and no publish. Its only two
+      // candidate times are the creation (2026-06-01) and the source write
+      // (2026-01-01), so the newest is the creation. An expression that
+      // replaced `created_at` with the source term backfills this row 151 days
+      // before it existed.
+      const withSource = randomUUID();
+      // Row 2 has no source file at all. It passes on the old expression too,
+      // and it pins the term that must stay NULL there: PostgreSQL `least` and
+      // `greatest` ignore NULL arguments, so a bare `least(source_mtime, now())`
+      // returns `now()`, wins the `greatest`, and stamps the row with the
+      // migration clock instead of its creation.
+      const withoutSource = randomUUID();
+      await client.query("set local role ingest_runtime");
+      await client.query(
+        `insert into public.items
+           (id, slug, title, type, category, status, created_at, source_mtime,
+            source_sha256, created_by)
+         values ($1, $2, 'Created after source', 'report', $3, 'draft',
+                 '2026-06-01T00:00:00Z', '2026-01-01T00:00:00Z', 'sha-created', $4),
+                ($5, $6, 'Created without source', 'report', $3, 'draft',
+                 '2026-06-01T00:00:00Z', null, null, $4)`,
+        [
+          withSource,
+          `backfill-created-${withSource.slice(0, 8)}`,
+          category,
+          owner.id,
+          withoutSource,
+          `backfill-nosrc-${withoutSource.slice(0, 8)}`,
+        ],
+      );
+      await client.query("reset role");
+
+      await client.query(down);
+      await client.query(forward);
+      await client.query("set local role ingest_runtime");
+
+      const backfilled = await client.query<{ id: string; activity_at: Date }>(
+        "select id, activity_at from public.items where id = any($1::uuid[])",
+        [[withSource, withoutSource]],
+      );
+      const byId = new Map(backfilled.rows.map((row) => [row.id, row.activity_at.toISOString()]));
+      expect(byId.get(withSource)).toBe("2026-06-01T00:00:00.000Z");
+      expect(byId.get(withoutSource)).toBe("2026-06-01T00:00:00.000Z");
+      await client.query("reset role");
+    });
+  });
+
   it("recomputes a stale key on a re-apply instead of only filling NULLs", async () => {
     const forward = await readMigration(FORWARD);
     const down = await readMigration(DOWN);
@@ -341,6 +395,35 @@ describe("items.activity_at", () => {
     expect(new Date(await activityAt(draft)).getTime()).toBeGreaterThan(
       new Date("2026-01-05T00:00:00Z").getTime(),
     );
+  });
+
+  it("moves the key to the source write time when the ingested bytes change", async () => {
+    freshCategory("source-rewrite");
+    const item = await insertItem({
+      title: "Source rewrite fixture",
+      createdAt: "2026-01-01T00:00:00Z",
+      sourceMtime: "2026-01-02T00:00:00Z",
+      sourceSha256: "sha-before",
+    });
+    // Pin a key that neither the source write time nor the clock produced, so
+    // the assertion below can only pass if the rewrite branch ran.
+    await setActivityAt(item, "2026-01-09T00:00:00Z");
+
+    // An ingester re-scan that found different bytes: the same item, a new
+    // digest and a new file write time. No changeset and no publish, so the
+    // first trigger branch cannot fire.
+    await withIngest(migratePool, (client) =>
+      client.query(
+        "update public.items set source_sha256 = $2, source_mtime = $3::timestamptz where id = $1::uuid",
+        [item, "sha-after", "2026-01-03T00:00:00Z"],
+      ),
+    );
+
+    const rewritten = await activityAt(item);
+    // least(source_mtime, now()): the file write time, which is in the past,
+    // not the transaction clock and not the pinned value.
+    expect(rewritten).toBe("2026-01-03T00:00:00.000Z");
+    expect(rewritten).not.toBe("2026-01-09T00:00:00.000Z");
   });
 
   it("backs both recency sorts with an index at the default planner setting", async () => {
@@ -522,7 +605,11 @@ describe("items.activity_at", () => {
       ids.push(id);
     }
 
-    for (const sort of ["newest", "added"] as const) {
+    // The three sorts keyed on a timestamp. `oldest` walks the same activity
+    // index backwards, so its first four rows are the reverse of the pinned
+    // keys and land on the same four ids as `added` in this fixture. `title`
+    // and `recently-read` are paged below.
+    for (const sort of ["newest", "oldest", "added"] as const) {
       const all = await getLibrary(owner.id, { category, sort, limit: 50 });
       expect(all.items.length).toBe(7);
       const first = await getLibrary(owner.id, { category, sort, limit: 2 });
@@ -586,17 +673,115 @@ describe("items.activity_at", () => {
     expect(pagedByRead).toEqual(byRead.items.map((item) => item.id));
   }, 60_000);
 
+  it("breaks a cursor tie on the row id for Date added and Latest activity", async () => {
+    // Both predicates order a tie group by `i.id` and use `i.id > <cursor id>`
+    // to step past the row the page ended on. Flipping either comparison to
+    // `i.id <` must drop the next row, so each page below starts inside a tie
+    // group and ends on its last row.
+    freshCategory("cursor-tie");
+    const tie = "2026-02-02T00:00:00Z";
+    const addedLow = await insertItem({
+      title: "Added tie low",
+      createdAt: tie,
+      sourceMtime: tie,
+    });
+    const addedHigh = await insertItem({
+      title: "Added tie high",
+      createdAt: tie,
+      sourceMtime: tie,
+    });
+    await insertItem({ title: "Added tie other", createdAt: "2026-02-01T00:00:00Z" });
+    // `added` orders on created_at desc, source_mtime desc nulls last, id asc,
+    // so the two rows sharing both times come first, ordered by id.
+    const [addedFirst, addedSecond] = [addedLow, addedHigh].sort();
+
+    const addedPage = await getLibrary(owner.id, { category, sort: "added", limit: 1 });
+    expect(addedPage.items.map((item) => item.id)).toEqual([addedFirst]);
+    expect(addedPage.nextCursor).toBeTruthy();
+    const addedNext = await getLibrary(owner.id, {
+      category,
+      sort: "added",
+      limit: 1,
+      cursor: addedPage.nextCursor!,
+    });
+    expect(addedNext.items.map((item) => item.id)).toEqual([addedSecond]);
+
+    // Latest activity orders on activity_at desc, id asc. Two rows pinned to
+    // one instant tie, and the page ends inside that tie group.
+    freshCategory("cursor-tie-activity");
+    const shared = "2026-03-01T00:00:00Z";
+    const activityLow = await insertItem({
+      title: "Activity tie low",
+      createdAt: "2026-02-01T00:00:00Z",
+    });
+    const activityHigh = await insertItem({
+      title: "Activity tie high",
+      createdAt: "2026-02-02T00:00:00Z",
+    });
+    await setActivityAt(activityLow, shared);
+    await setActivityAt(activityHigh, shared);
+    const [activityFirst, activitySecond] = [activityLow, activityHigh].sort();
+
+    const activityPage = await getLibrary(owner.id, { category, sort: "newest", limit: 1 });
+    expect(activityPage.items.map((item) => item.id)).toEqual([activityFirst]);
+    expect(activityPage.nextCursor).toBeTruthy();
+    const activityNext = await getLibrary(owner.id, {
+      category,
+      sort: "newest",
+      limit: 1,
+      cursor: activityPage.nextCursor!,
+    });
+    expect(activityNext.items.map((item) => item.id)).toEqual([activitySecond]);
+  });
+
   it("expires a v:1 cursor instead of paging a mixed sort key", async () => {
-    const fingerprint = createHash("sha256")
-      .update(["library", "newest", "", "", ""].join("\u0000"))
-      .digest("hex")
-      .slice(0, 16);
+    freshCategory("legacy-cursor");
+    for (let index = 0; index < 4; index += 1) {
+      const id = await insertItem({
+        title: `Legacy cursor ${index}`,
+        createdAt: `2026-01-0${index + 1}T00:00:00Z`,
+      });
+      await setActivityAt(id, `2026-02-0${index + 1}T00:00:00Z`);
+    }
+
+    // Build the legacy cursor from a real first page. An earlier build hashed
+    // an empty category into the fingerprint and keyed on "0", which lies
+    // before every row, so the accepted and the rejected path both returned an
+    // empty page and removing the version guard changed nothing.
+    const first = await getLibrary(owner.id, { category, sort: "newest", limit: 2 });
+    expect(first.items).toHaveLength(2);
+    expect(first.nextCursor).toBeTruthy();
+
+    const payload = JSON.parse(
+      Buffer.from(first.nextCursor!, "base64url").toString("utf8"),
+    ) as Record<string, unknown>;
+    expect(payload.v).toBe(2);
     const legacy = Buffer.from(
-      JSON.stringify({ v: 1, s: "newest", f: fingerprint, k: "0", id: randomUUID() }),
+      JSON.stringify({ ...payload, v: 1 }),
       "utf8",
     ).toString("base64url");
-    const result = await getLibrary(owner.id, { category, sort: "newest", cursor: legacy });
-    expect(result.items).toEqual([]);
-    expect(result.total).toBe(0);
+
+    // The same cursor with its version intact pages the rest of the list, so
+    // the empty result below can only come from the version guard.
+    const accepted = await getLibrary(owner.id, {
+      category,
+      sort: "newest",
+      limit: 2,
+      cursor: first.nextCursor!,
+    });
+    expect(accepted.items).toHaveLength(2);
+    expect(accepted.total).toBe(4);
+
+    const rejected = await getLibrary(owner.id, {
+      category,
+      sort: "newest",
+      limit: 2,
+      cursor: legacy,
+    });
+    // A rejected cursor is not the first page: it is an empty page with a zero
+    // total, which the Library renders as the expired-cursor state.
+    expect(rejected.items).toEqual([]);
+    expect(rejected.total).toBe(0);
+    expect(rejected.nextCursor).toBeNull();
   });
 });

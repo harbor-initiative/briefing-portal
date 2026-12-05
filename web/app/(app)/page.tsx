@@ -314,7 +314,7 @@ async function IndexBody({ userId, query }: { userId: string; query: IndexQuery 
         ) : query.view === "shelf" ? (
           <div className={styles.shelfGrid}>
             {library.items.map((item) => (
-              <ItemRow key={item.id} item={item} variant="shelf" />
+              <ItemRow key={item.id} item={item} variant="shelf" sort={query.sort} />
             ))}
           </div>
         ) : (

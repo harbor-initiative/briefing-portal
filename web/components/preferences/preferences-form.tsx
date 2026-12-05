@@ -29,6 +29,7 @@ const MOTIONS = [
 const SORTS = [
   { value: "newest", label: "Newest first" },
   { value: "oldest", label: "Oldest first" },
+  { value: "added", label: "Date added" },
   { value: "title", label: "Title" },
   { value: "recently-read", label: "Recently read" },
 ];
