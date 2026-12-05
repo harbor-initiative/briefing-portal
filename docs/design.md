@@ -80,7 +80,11 @@ The Library is the home. It is a dense retrieval ledger, not a dashboard.
   **Added** under the date-added sort. Both cells keep the full instant in
   `<time dateTime>` and in the tooltip. The Name cell carries the title,
   summary, type, category, draft state, content kind, and up to three tags.
-  Metadata is rendered as separate spans.
+  Metadata is rendered as separate spans. When an item has a recorded source
+  date that differs from its activity stamp by more than a day, the row adds a
+  secondary **Originally <date>** line; the grid/shelf row carries the same
+  line. It is a second line, not a second sort key: the time column and every
+  sort keep their existing meaning.
 - Grid view is a typographic shelf. The same filters and sort survive the
   switch; it is a presentation change, not another product.
 - Pagination uses an opaque cursor carried in the URL and a **Load more** link.
@@ -159,8 +163,9 @@ progress line appears for semantic documents.
   from 75% to 250%; block anchors; and the opening view. Theme and size changes
   apply immediately, and the preference is saved for the next visit.
 - Details lists source, kind, content kind, contract version, MIME type, agent,
-  status, changed date, changeset, tags, and reading progress. A failed Git
-  projection is stated in place; the item remains readable.
+  status, changed date, changeset, tags, reading progress, and **Originally**
+  when the recorded source date differs from the activity date by more than a
+  day. A failed Git projection is stated in place; the item remains readable.
 - In semantic documents, notes and highlights are anchored to blocks; PDF page
   notes are anchored to their page. Annotations are private by default and can
   be shared with active members. Orphaned annotations from an earlier changeset
@@ -171,6 +176,12 @@ progress line appears for semantic documents.
   revoked.
 - Owners get a History sheet of changesets with readable diffs and rollback.
   Raw JSON is not the primary representation.
+- Owners see a **Use the original file date** control in the reader's Manage
+  section, with the source write time shown beside it. Turning it on records the
+  source date; the item starts at that date unless it has had activity since
+  creation. Turning it off clears the recorded date and leaves the activity date
+  unchanged. An item without a source file time shows the control disabled with
+  the reason.
 - A missing or unauthorised item returns the same not-found state. Unsupported
   formats offer a download instead of an empty frame.
 

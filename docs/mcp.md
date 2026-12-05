@@ -177,17 +177,19 @@ Returns `{ "data": { ...metadata, files: [...] } }`.
 | `theme` | string or null | 40 characters |
 | `interactive` | boolean | Requires `interactive` |
 | `publish` | boolean | Requires `publish`; otherwise a draft |
+| `honor_source_date` | boolean | Per-item source-date switch; create-only. Takes effect only when the item has a source write time; a create here has none, so the item starts at its arrival |
 | `run_id`, `model`, `prompt_hash`, `pattern_slug`, `pattern_version` | provenance | Same bounds as REST |
 
 Returns the created briefing. The write is an immutable changeset.
+`honor_source_date` maps to the REST field `honorSourceDate`.
 
 #### `update_briefing`
 
-Accepts all `create_briefing` fields plus required `slug`, and optional
-`base_changeset_id` (UUID or null) for compare-and-swap. `title` and `html` are
-required. A stale base returns a `conflict` tool error with the current
-changeset id. A content-only key cannot rewrite a published item; that returns
-`conflict` with code `publish_required`.
+Accepts all `create_briefing` fields except `honor_source_date`, plus required
+`slug`, and optional `base_changeset_id` (UUID or null) for compare-and-swap.
+`title` and `html` are required. A stale base returns a `conflict` tool error
+with the current changeset id. A content-only key cannot rewrite a published
+item; that returns `conflict` with code `publish_required`.
 
 #### `upload_asset`
 

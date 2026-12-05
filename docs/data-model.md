@@ -81,14 +81,31 @@ Key columns and constraints:
   changeset, a publish, or a changed `source_sha256` raises the key; an ordinary
   metadata edit keeps the previous value. The trigger uses `clock_timestamp()`,
   because `now()` is fixed for a transaction and would make one ingester batch a
-  single tie group. The backfill and the insert path differ at one boundary:
-  the backfill never dates a row before its creation, while the trigger's
-  insert branch takes the source write time, which can precede creation — a row
-  inserted with an old `source_mtime` stores that older instant. The backfill
-  statement is raise-only and safe to re-apply: it lifts a key older than the
-  corrected expression and never lowers one. A value it caps at `now()` is
-  re-capped to each re-run's clock, so a later re-apply moves such a row to that
-  run's `now()` rather than leaving it untouched.
+  single tie group, and one switch (below) selects the insert starting date.
+- `honor_source_date boolean not null default false` is the per-item
+  source-date switch; `source_date timestamptz` is the source write time it
+  records (migration `0020_item_source_date.sql`). The switch off — the default
+  for every existing row — starts an insert at its arrival, `created_at`. The
+  switch on starts an insert at `least(source_mtime, clock_timestamp())` when a
+  source write time exists, and records `least(source_mtime, now())` once in
+  `source_date`; without a source write time it starts at arrival and records
+  nothing. The trigger owns `source_date`: with the switch unchanged, an update
+  that writes a different value gets the stored value back.
+- The switch sets the starting date; it does not pin the item. Flipping it on
+  records `source_date` and retimes the key to the earlier date only while the
+  row is dormant (`activity_at <= created_at`); a row with activity since
+  creation keeps its key. Flipping it off clears `source_date` and never moves
+  the key. While the switch is unchanged, the trigger preserves `source_date`
+  verbatim, so a later re-ingest with a newer `source_mtime` cannot retime an
+  item that already carries one. The migration is additive, re-runnable and
+  changes no existing `activity_at`. `0020_item_source_date_down.sql` restores
+  the 0017 trigger body and drops both columns.
+- The 0018 backfill statement is raise-only and safe to re-apply: it lifts a key older than the
+  corrected expression and never lowers one, and a value it caps at `now()` is re-capped to each
+  re-run's clock. The backfill and the insert path differ at one boundary: the backfill
+  never dates a row before its creation, while an insert with the switch on
+  takes the source write time, which can precede creation — a row inserted with
+  an old `source_mtime` and the switch on stores that older instant.
 - Two partial indexes over the Library's visible set serve its recency sorts:
   `items_activity_idx (activity_at desc, id)` and `items_added_idx
   (created_at desc, source_mtime desc nulls last, id)`, both restricted to

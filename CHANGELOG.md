@@ -21,6 +21,17 @@ and do not promise upgrade compatibility.
   control offers and stores **Date added** as the default Index sort.
 - `formatTimeAgo` renders a Library row's stamp: relative under seven days, then
   the short date. The full instant stays in `<time dateTime>` and the tooltip.
+- The per-item source-date switch: `items.honor_source_date` and
+  `items.source_date` (migration `0020_item_source_date.sql`). With the switch
+  on, an item starts at the source file's own write time and records that date
+  once, so a later re-ingest cannot retime it. Item reads expose `activityAt`,
+  `sourceDate` and `honorSourceDate`; `POST /api/v1/briefings` accepts
+  `honorSourceDate` on create only, and MCP `create_briefing` accepts
+  `honor_source_date`. Owners can flip the switch in the reader's Manage
+  section. The Library and the reader show an **Originally** date when it
+  differs from the activity date by more than a day.
+  `0020_item_source_date_down.sql` restores the 0017 trigger body and drops
+  both columns.
 
 ### Changed
 
@@ -36,6 +47,10 @@ and do not promise upgrade compatibility.
   **This page link has expired** with a **Back to the first page** link, and
   search reads **No more matches** with a **Back to first results** link.
   Neither view restarts from the first row on its own.
+- An item inserted with an old `source_mtime` now starts at its arrival unless
+  its per-item source-date switch is on. This replaces the 0017/0018 insert
+  rule, which always took the source write time. No existing `activity_at`
+  value changes.
 
 ## [0.1.0-rc.5] - 2026-12-04
 
