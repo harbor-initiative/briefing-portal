@@ -187,6 +187,7 @@ you also give each preview environment its own origins.
 
 | Variable | Required | Notes |
 |---|---|---|
+| `APP_DATABASE_URL` | Optional | Pooled `app_runtime` connection for the app pool; takes precedence over `DATABASE_URL`. Set it when a platform integration (Neon on Vercel Marketplace) owns and rewrites `DATABASE_URL` |
 | `DATABASE_URL` | Yes | Pooled `app_runtime` connection |
 | `AUTH_DATABASE_URL` | Yes | Pooled `auth_runtime` connection |
 | `AUTH_SECRET` | Yes | At least 32 random characters; unique per environment |
@@ -216,6 +217,25 @@ openssl rand -hex 24   # each database role password
 origins with no path, query, or fragment. Production startup rejects
 placeholders, weak secrets, and same-domain app/content pairs. Never put
 secrets in `NEXT_PUBLIC_*` variables.
+
+### Integration-managed `DATABASE_URL`
+
+A platform integration can own and rewrite `DATABASE_URL`. The Neon
+integration on Vercel Marketplace is the concrete case: it re-syncs the
+project variables and sets `DATABASE_URL` to `neondb_owner`, a role with
+`BYPASSRLS` and `service_role` membership.
+
+- The app's DSN belongs in `APP_DATABASE_URL` on a Marketplace-connected
+  project. The app pool reads `APP_DATABASE_URL` first and falls back to
+  `DATABASE_URL`, so the integration keeps `DATABASE_URL` for itself.
+- After any integration change, verify the role the app actually connects
+  as, not the variable. A fresh deployment whose `/healthz` returns
+  `{"ok":false}` while older instances still answer is this failure. The
+  probe body never names the role; the app or function logs carry the
+  `unsafe DATABASE_URL role <name>: …` line.
+- Never loosen `assertAppRole` to make a deploy pass. The guard is what
+  keeps RLS meaningful. Point `APP_DATABASE_URL` at the `app_runtime` DSN
+  instead.
 
 Deploy the project. If startup fails, the function logs show the environment
 assertion listing every problem it found; see
