@@ -9,6 +9,30 @@ and do not promise upgrade compatibility.
 
 ## [Unreleased]
 
+### Added
+
+- `items.activity_at`, one stored recency key owned by a `before insert or
+  update` trigger, and a fifth Library sort, **Date added**. Date added orders
+  by first entry time and uses the source write time to separate the rows of one
+  ingester batch, whose `created_at` values tie. Migration
+  `0017_item_activity_at.sql` backfills every row, widens the
+  `user_preferences.index_sort` check, and adds `items_activity_idx` and
+  `items_added_idx`. `0017_item_activity_at_down.sql` reverses it.
+- `formatTimeAgo` renders a Library row's stamp: relative under seven days, then
+  the short date. The full instant stays in `<time dateTime>` and the tooltip.
+
+### Changed
+
+- The Library sorts **newest** and **oldest** on `items.activity_at` instead of
+  the published-or-created timestamp, so a revised item is no longer ordered as
+  old and one ingester batch no longer ties. The list view's time column reads
+  **Activity**, or **Added** under the date-added sort. Every row carries the
+  stamp of the active sort. Saved collections, digests and the Today reading
+  lists keep their previous keys in this change.
+- Library and search cursors are payload version 2. A version-1 cursor is
+  rejected, and the page restarts from the first row rather than paging a mixed
+  key.
+
 ## [0.1.0-rc.5] - 2026-12-04
 
 ### Changed

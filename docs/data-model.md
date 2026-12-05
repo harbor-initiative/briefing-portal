@@ -73,6 +73,19 @@ Key columns and constraints:
 - `current_changeset_id uuid` with a foreign key to `changesets` and a trigger
   requiring that changeset to belong to the same item.
 - `tombstoned_at timestamptz` and `published_at timestamptz` for lifecycle.
+- `activity_at timestamptz not null default clock_timestamp()` is the stored
+  recency key: the newest of creation, publish, current-changeset creation and
+  source write time, capped at the write clock. One `before insert or update`
+  trigger (`items_activity_touch`) owns it, so the app, the agent API, MCP and
+  an ingester all follow one rule without changing each other. A new current
+  changeset, a publish, or a changed `source_sha256` raises the key; an ordinary
+  metadata edit keeps the previous value. The trigger uses `clock_timestamp()`,
+  because `now()` is fixed for a transaction and would make one ingester batch a
+  single tie group.
+- Two partial indexes over the Library's visible set serve its recency sorts:
+  `items_activity_idx (activity_at desc, id)` and `items_added_idx
+  (created_at desc, source_mtime desc nulls last, id)`, both restricted to
+  `tombstoned_at is null and status <> 'archived'`.
 - `entry_path`, `mime`, source hash/size/mtime and `provenance jsonb` for
   imported content.
 - `content_kind` constrained to `legacy`, `semantic`, `interactive`.

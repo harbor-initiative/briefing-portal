@@ -12,7 +12,7 @@ export type PreferenceTheme = (typeof PREFERENCE_THEMES)[number];
 export const PREFERENCE_MOTIONS = ["system", "reduced", "full"] as const;
 export type PreferenceMotion = (typeof PREFERENCE_MOTIONS)[number];
 
-export const INDEX_SORTS = ["newest", "oldest", "title", "recently-read"] as const;
+export const INDEX_SORTS = ["newest", "oldest", "added", "title", "recently-read"] as const;
 export type IndexSort = (typeof INDEX_SORTS)[number];
 
 export const READER_MODES = ["original", "reader"] as const;

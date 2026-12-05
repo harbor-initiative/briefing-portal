@@ -278,6 +278,34 @@ for (const viewport of MOBILE_VIEWPORTS) {
         ).toBeLessThanOrEqual(844);
       });
 
+      test("Library offers Date added and shows a time on every row", async ({ page }) => {
+        await page.goto(`/?category=${encodeURIComponent(seed.category)}`);
+        await expectHeading(page, "Library");
+
+        const summary = page.locator("summary", { hasText: "Sort:" });
+        await expect(summary, "Library: default sort label").toContainText("Latest activity");
+        // The option is in the rendered Sort menu. The menu is a closed
+        // <details>; assert the link exists without toggling the disclosure.
+        await expect(
+          page.locator('a[href*="sort=added"]'),
+          "Library: Date added option",
+        ).toHaveCount(1);
+
+        await page.goto(`/?category=${encodeURIComponent(seed.category)}&sort=added`);
+        await expect(page, "Library: Date added in the URL").toHaveURL(/sort=added/);
+        await expect(summary, "Library: selected sort label").toContainText("Date added");
+        await expect(
+          page.locator("thead th").nth(1),
+          "Library: Added column header",
+        ).toHaveText("Added");
+
+        const times = page.getByRole("table", { name: /Library index/ }).locator("tbody tr time");
+        await expect(times.first(), "Library: first row time").toBeVisible({ timeout: 15_000 });
+        expect(await times.count(), "Library: rendered row times").toBeGreaterThan(0);
+        await expect(times.first()).toHaveAttribute("datetime", /^\d{4}-\d{2}-\d{2}T/);
+        expect((await times.first().textContent())?.trim(), "Library: visible row time").toBeTruthy();
+      });
+
       test("keyboard path Library -> Reader -> Note saves a note", async ({ page, browserName }) => {
         test.skip(
           browserName === "webkit",

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { formatDate, formatText } from "@/components/format";
+import { formatText, formatTimeAgo } from "@/components/format";
 import type { Item } from "@/lib/types";
 
 export function ItemRow({
@@ -11,14 +11,18 @@ export function ItemRow({
   variant?: "shelf" | "index";
   progress?: number;
 }) {
-  const date = formatDate(item.publishedAt ?? item.createdAt);
+  const date = formatTimeAgo(item.activityAt);
   return (
     <article className={`item item--${variant}`}>
       <Link href={`/b/${item.slug}`} className="item__link">
         <h3 className="item__title">{formatText(item.title)}</h3>
         {item.summary ? <p className="item__summary">{item.summary}</p> : null}
         <p className="item__meta">
-          {date ? <span>{date}</span> : null}
+          {date ? (
+            <time dateTime={item.activityAt} title={item.activityAt}>
+              {date}
+            </time>
+          ) : null}
           {item.category ? <span>{item.category}</span> : null}
           <span>{item.type.replace("-", " ")}</span>
           {progress !== undefined ? <span>{Math.round(progress * 100)}% read</span> : null}

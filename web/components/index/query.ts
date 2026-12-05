@@ -13,8 +13,9 @@ export type IndexQuery = {
 };
 
 export const SORT_LABELS: Record<IndexSort, string> = {
-  newest: "Newest",
-  oldest: "Oldest",
+  newest: "Latest activity",
+  oldest: "Oldest activity",
+  added: "Date added",
   title: "Title",
   "recently-read": "Recently read",
 };

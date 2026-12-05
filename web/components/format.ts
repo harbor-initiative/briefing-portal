@@ -9,6 +9,26 @@ export function formatDate(value: string | null): string {
   }).format(date);
 }
 
+/**
+ * The time a Library row sorts on. Relative under seven days, then the short
+ * date. The caller keeps the full ISO value in `<time dateTime>` and `title`.
+ */
+export function formatTimeAgo(value: string | null, now: Date = new Date()): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const elapsed = now.getTime() - date.getTime();
+  if (elapsed < 0) return "Just now";
+  const minute = 60_000;
+  const hour = 60 * minute;
+  const day = 24 * hour;
+  if (elapsed < minute) return "Just now";
+  if (elapsed < hour) return `${Math.floor(elapsed / minute)} min ago`;
+  if (elapsed < day) return `${Math.floor(elapsed / hour)} h ago`;
+  if (elapsed < 7 * day) return `${Math.floor(elapsed / day)} d ago`;
+  return formatDate(value);
+}
+
 export function formatBytes(bytes: number): string {
   if (!bytes || bytes < 0) return "";
   if (bytes < 1024) return `${bytes} B`;
