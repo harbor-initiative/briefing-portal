@@ -18,6 +18,7 @@ const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../
 const MIGRATIONS_DIR = path.resolve(WEB_ROOT, "../db/migrations");
 const FORWARD = "0017_item_activity_at.sql";
 const DOWN = "0017_item_activity_at_down.sql";
+const FIX = "0018_item_activity_at_backfill_fix.sql";
 
 const appPool = createPool("app");
 const authPool = createPool("auth");
@@ -228,6 +229,7 @@ describe("items.activity_at", () => {
 
   it("backfills a source write older than the row's creation to the creation time", async () => {
     const forward = await readMigration(FORWARD);
+    const fix = await readMigration(FIX);
     const down = await readMigration(DOWN);
 
     await withRollback(migratePool, async (client) => {
@@ -238,6 +240,10 @@ describe("items.activity_at", () => {
       // (2026-01-01), so the newest is the creation. An expression that
       // replaced `created_at` with the source term backfills this row 151 days
       // before it existed.
+      //
+      // 0017 carries the pre-fix backfill and cannot be edited after
+      // application; 0018 applies the corrected raise-only expression on top.
+      // The pair must end at the creation time for both rows.
       const withSource = randomUUID();
       // Row 2 has no source file at all. It passes on the old expression too,
       // and it pins the term that must stay NULL there: PostgreSQL `least` and
@@ -267,6 +273,7 @@ describe("items.activity_at", () => {
 
       await client.query(down);
       await client.query(forward);
+      await client.query(fix);
       await client.query("set local role ingest_runtime");
 
       const backfilled = await client.query<{ id: string; activity_at: Date }>(
@@ -574,7 +581,7 @@ describe("items.activity_at", () => {
     );
   });
 
-  it("pages the newest and Date added sorts with no duplicate and no gap", async () => {
+  it("pages the newest, oldest and Date added sorts with no duplicate and no gap", async () => {
     freshCategory("paging");
     const created = [
       "2026-01-01T00:00:00Z",

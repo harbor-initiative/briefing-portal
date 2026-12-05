@@ -17,7 +17,8 @@ and do not promise upgrade compatibility.
   ingester batch, whose `created_at` values tie. Migration
   `0017_item_activity_at.sql` backfills every row, widens the
   `user_preferences.index_sort` check, and adds `items_activity_idx` and
-  `items_added_idx`. `0017_item_activity_at_down.sql` reverses it.
+  `items_added_idx`. `0017_item_activity_at_down.sql` reverses it. The You → Preferences sort
+  control offers and stores **Date added** as the default Index sort.
 - `formatTimeAgo` renders a Library row's stamp: relative under seven days, then
   the short date. The full instant stays in `<time dateTime>` and the tooltip.
 

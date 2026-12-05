@@ -81,7 +81,10 @@ Key columns and constraints:
   changeset, a publish, or a changed `source_sha256` raises the key; an ordinary
   metadata edit keeps the previous value. The trigger uses `clock_timestamp()`,
   because `now()` is fixed for a transaction and would make one ingester batch a
-  single tie group.
+  single tie group. The backfill and the insert path differ at one boundary:
+  the backfill never dates a row before its creation, while the trigger's
+  insert branch takes the source write time, which can precede creation — a row
+  inserted with an old `source_mtime` stores that older instant.
 - Two partial indexes over the Library's visible set serve its recency sorts:
   `items_activity_idx (activity_at desc, id)` and `items_added_idx
   (created_at desc, source_mtime desc nulls last, id)`, both restricted to

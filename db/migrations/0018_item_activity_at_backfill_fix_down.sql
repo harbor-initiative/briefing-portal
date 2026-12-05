@@ -1,0 +1,8 @@
+-- ---------------------------------------------------------------------------
+-- 0018 down — no-op.
+--
+--  The correction is idempotent and raise-only: it lifts a key older than the
+--  corrected expression and never lowers one, and it recreates the trigger 0017
+--  already created. Undoing it would have to re-apply the pre-fix backfill,
+--  which is the defect this pair repairs, so the undo does nothing.
+-- ---------------------------------------------------------------------------
