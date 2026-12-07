@@ -117,7 +117,29 @@ describe("agent item reach", () => {
     });
 
     expect(response.status).toBe(413);
+    expect(JSON.parse(response.body).error.code).toBe("payload_too_large");
     expect(response.headers["set-cookie"]).toBeUndefined();
+  }, 60_000);
+
+  it("admits a body at the cap and fails it as invalid JSON, not 413", async () => {
+    const key = await createAgentKeyFixture(appPool, owner.id, {
+      scopes: ["read", "content"],
+    });
+    keyCleanups.push(key.cleanup);
+
+    // Exactly at JSON_BODY_LIMIT_BYTES: the bounded reader admits the body, so
+    // the framework cap is a boundary above the API cap, not a blanket refusal.
+    const response = await appRequest("/api/v1/briefings", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key.secret}`,
+        "content-type": "application/json",
+      },
+      body: Buffer.alloc(JSON_BODY_LIMIT_BYTES, 0x20),
+    });
+
+    expect(response.status).toBe(400);
+    expect(JSON.parse(response.body).error.code).toBe("invalid_request");
   }, 60_000);
 });
 

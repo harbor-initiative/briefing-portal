@@ -13,6 +13,12 @@ const nextConfig: NextConfig = {
     serverActions: {
       bodySizeLimit: "10mb",
     },
+    // Next buffers proxied request bodies before the route's own cap runs. Its
+    // default clone limit is 10 MB, below JSON_BODY_LIMIT_BYTES (12 MiB) and
+    // ASSET_BODY_LIMIT_BYTES (11 MiB), so an over-cap body would arrive
+    // truncated and fail as invalid JSON instead of 413. "13mb" (13,631,488
+    // bytes) keeps the framework above both route caps.
+    proxyClientMaxBodySize: "13mb",
   },
 };
 
