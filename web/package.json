@@ -39,6 +39,7 @@
     "test:all": "pnpm test && ./scripts/test-db.sh -- sh -c 'pnpm test:db && pnpm test:http && pnpm test:agent && pnpm test:e2e'",
     "migrate": "tsx scripts/migrate.ts",
     "mint-link": "tsx scripts/mint-link.ts",
+    "export:briefing": "tsx scripts/briefing-export.ts",
     "seed": "tsx scripts/seed-patterns.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:public-demo": "tsx scripts/seed-public-demo.ts"

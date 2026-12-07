@@ -8,6 +8,7 @@ web/node_modules/
 web/packages/*/node_modules/
 web/.next*/
 web/.data/
+web/.briefing-artifacts/
 web/.vercel/
 web/next-env.d.ts
 web/**/*.tsbuildinfo
