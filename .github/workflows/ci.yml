@@ -34,7 +34,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -74,7 +74,7 @@ jobs:
       AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
       MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -160,7 +160,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -241,7 +241,7 @@ jobs:
       AUTH_DATABASE_URL: postgres://auth_runtime:auth@127.0.0.1:5432/brief_portal
       MIGRATE_DATABASE_URL: postgres://migrator:migrate@127.0.0.1:5432/brief_portal
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
@@ -335,7 +335,7 @@ jobs:
       run:
         working-directory: web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
         with:
           version: ${{ env.PNPM_VERSION }}
