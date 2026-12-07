@@ -13,6 +13,7 @@ import {
   type OwnerFixture,
 } from "../harness/fixtures";
 import { appRequest, startNextServer, type NextServer } from "../harness/http";
+import { MAX_MCP_BODY_BYTES } from "../../lib/mcp";
 
 const WEB_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const DIST_DIR = ".next-http-mcp";
@@ -167,4 +168,30 @@ describe("MCP create_briefing source-date field", () => {
 
     await deleteItemFixtures(migratePool, [payload.data.id]);
   }, 60_000);
+});
+
+describe("MCP request body cap", () => {
+  it("refuses an MCP body over the transport cap with 413", async () => {
+    const key = await createAgentKeyFixture(appPool, owner.id, {
+      scopes: ["read"],
+    });
+    cleanups.push(key.cleanup);
+
+    // One byte over the 13 MiB transport cap. The proxy clone limit must sit
+    // above MAX_MCP_BODY_BYTES, or Next truncates the body before the transport
+    // can answer 413 and the request fails as a JSON-RPC parse error instead.
+    const response = await appRequest("/api/mcp", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${key.secret}`,
+        "content-type": "application/json",
+        accept: "application/json, text/event-stream",
+      },
+      body: Buffer.alloc(MAX_MCP_BODY_BYTES + 1, 0x20),
+      timeoutMs: 120_000,
+    });
+
+    expect(response.status, response.body).toBe(413);
+    expect(response.body).toContain("Payload Too Large");
+  }, 120_000);
 });
