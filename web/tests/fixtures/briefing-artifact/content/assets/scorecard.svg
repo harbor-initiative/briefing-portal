@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 48" role="img" aria-label="Synthetic readiness score">
+  <title>Synthetic readiness score</title>
+  <rect width="160" height="48" fill="#f5f5f5"/>
+  <rect x="4" y="8" width="99" height="12" fill="#3b82f6"/>
+  <rect x="4" y="28" width="72" height="12" fill="#10b981"/>
+  <text x="112" y="18" font-family="monospace" font-size="9">11/16</text>
+  <text x="84" y="38" font-family="monospace" font-size="9">19/24</text>
+</svg>
