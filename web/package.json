@@ -40,6 +40,7 @@
     "migrate": "tsx scripts/migrate.ts",
     "mint-link": "tsx scripts/mint-link.ts",
     "export:briefing": "tsx scripts/briefing-export.ts",
+    "reader:serve": "tsx reader/main.ts",
     "seed": "tsx scripts/seed-patterns.ts",
     "seed:demo": "tsx scripts/seed-demo.ts",
     "seed:public-demo": "tsx scripts/seed-public-demo.ts"
