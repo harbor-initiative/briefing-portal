@@ -638,6 +638,104 @@ export async function verifyArtifactDir(dir: string): Promise<ArtifactVerificati
   return { ok: problems.length === 0, dir: root, manifest, files, problems };
 }
 
+/**
+ * Verify one transport bundle (the deterministic ustar archive) without
+ * writing it to disk. The manifest, every declared file digest and byte count,
+ * the checksum file and the absence of undeclared members are all recomputed
+ * from the archive itself.
+ *
+ * The reader uses this to prove that the bytes qm returned are exactly the
+ * artifact the publisher chained. A failed verification carries the reasons and
+ * no files, so a caller cannot half-render a tampered bundle.
+ */
+export type BundleVerification = {
+  ok: boolean;
+  manifest: ArtifactManifest | null;
+  /** The declared bytes, keyed by manifest path. Empty when the read fails. */
+  files: Map<string, Uint8Array>;
+  problems: string[];
+};
+
+export function verifyArtifactBundle(tar: Uint8Array): BundleVerification {
+  const problems: string[] = [];
+  const files = new Map<string, Uint8Array>();
+  let entries: Array<{ name: string; body: Uint8Array }>;
+  try {
+    entries = readArtifactTar(tar);
+  } catch (error) {
+    return {
+      ok: false,
+      manifest: null,
+      files,
+      problems: [`bundle is not readable as ustar: ${error instanceof Error ? error.message : String(error)}`],
+    };
+  }
+  if (entries.length === 0) return { ok: false, manifest: null, files, problems: ["bundle carries no members"] };
+  const members = new Map<string, Uint8Array>();
+  for (const entry of entries) {
+    if (members.has(entry.name)) problems.push(`duplicate bundle member: ${entry.name}`);
+    members.set(entry.name, entry.body);
+  }
+  const rawManifest = members.get(ARTIFACT_MANIFEST_NAME);
+  if (rawManifest === undefined) problems.push(`missing ${ARTIFACT_MANIFEST_NAME}`);
+  let manifest: ArtifactManifest | null = null;
+  if (rawManifest !== undefined) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(Buffer.from(rawManifest).toString("utf8")) as unknown;
+    } catch {
+      problems.push("manifest is not valid JSON");
+    }
+    if (parsed !== undefined) manifest = validateManifestShape(parsed, problems);
+  }
+  if (manifest === null) return { ok: false, manifest: null, files, problems };
+  if (manifest.artifact_id !== artifactIdForDigest(manifest.digest)) {
+    problems.push("artifact_id does not match the digest");
+  }
+  if (artifactDigest(manifest) !== manifest.digest) {
+    problems.push("digest does not recompute from the manifest core");
+  }
+  const totals = manifest.files.reduce(
+    (sum, file) => ({ files: sum.files + 1, bytes: sum.bytes + file.bytes }),
+    { files: 0, bytes: 0 },
+  );
+  if (manifest.totals?.files !== totals.files || manifest.totals?.bytes !== totals.bytes) {
+    problems.push("totals do not recompute from the file list");
+  }
+  const declared = new Map(manifest.files.map((file) => [file.path, file]));
+  for (const file of manifest.files) {
+    const member = members.get(`${ARTIFACT_CONTENT_DIR}/${file.path}`);
+    if (member === undefined) {
+      problems.push(`missing content member: ${ARTIFACT_CONTENT_DIR}/${file.path}`);
+      continue;
+    }
+    if (member.byteLength !== file.bytes) {
+      problems.push(`byte count mismatch for ${file.path}`);
+    }
+    if (sha256Hex(member) !== file.sha256) {
+      problems.push(`sha256 mismatch for ${file.path}`);
+    }
+    files.set(file.path, member);
+  }
+  for (const name of members.keys()) {
+    if (name === ARTIFACT_MANIFEST_NAME || name === ARTIFACT_CHECKSUMS_NAME) continue;
+    if (!name.startsWith(`${ARTIFACT_CONTENT_DIR}/`)) {
+      problems.push(`undeclared bundle member: ${name}`);
+      continue;
+    }
+    if (!declared.has(name.slice(ARTIFACT_CONTENT_DIR.length + 1))) {
+      problems.push(`undeclared content member: ${name}`);
+    }
+  }
+  const checksumMember = members.get(ARTIFACT_CHECKSUMS_NAME);
+  if (checksumMember === undefined) {
+    problems.push(`missing ${ARTIFACT_CHECKSUMS_NAME}`);
+  } else if (Buffer.from(checksumMember).toString("utf8") !== checksumsFor(manifest)) {
+    problems.push(`${ARTIFACT_CHECKSUMS_NAME} does not match the manifest`);
+  }
+  return { ok: problems.length === 0, manifest, files, problems };
+}
+
 /** The relative path of one manifest file, for callers that read the dir. */
 export function artifactRelativePath(path: string): string {
   assertArtifactPath(path);

@@ -24,6 +24,7 @@ import {
   packArtifactTar,
   readArtifactTar,
   sha256Hex,
+  verifyArtifactBundle,
   verifyArtifactDir,
   writeArtifact,
   type ArtifactManifest,
@@ -349,5 +350,95 @@ describe("the transport archive", () => {
     const forged = new Map(blobs);
     forged.set("document.html", new TextEncoder().encode("<article>changed</article>"));
     expect(() => packArtifactTar({ manifest, files: forged })).toThrow(/unverified/);
+  });
+});
+
+/** Rebuild a ustar archive from arbitrary members, independent of the exporter. */
+function buildTar(members: ReadonlyArray<{ name: string; body: Uint8Array }>): Uint8Array {
+  const blocks: Uint8Array[] = [];
+  for (const member of members) {
+    const header = new Uint8Array(512);
+    header.set(Buffer.from(member.name, "utf8").subarray(0, 100), 0);
+    header.set(Buffer.from(`${member.body.byteLength.toString(8).padStart(11, "0")}\0`, "ascii"), 124);
+    header[156] = 0x30;
+    header.set(Buffer.from("ustar\0", "ascii"), 257);
+    header.set(Buffer.from("00", "ascii"), 263);
+    header.fill(0x20, 148, 156);
+    let checksum = 0;
+    for (const byte of header) checksum += byte;
+    header.set(Buffer.from(checksum.toString(8).padStart(6, "0"), "ascii"), 148);
+    const padded = new Uint8Array(Math.ceil(member.body.byteLength / 512) * 512);
+    padded.set(member.body, 0);
+    blocks.push(header, padded);
+  }
+  blocks.push(new Uint8Array(1024));
+  const out = new Uint8Array(blocks.reduce((sum, block) => sum + block.byteLength, 0));
+  let offset = 0;
+  for (const block of blocks) {
+    out.set(block, offset);
+    offset += block.byteLength;
+  }
+  return out;
+}
+
+describe("the transport bundle verifier", () => {
+  async function verifiedBundle(): Promise<{ tar: Uint8Array; manifest: ArtifactManifest }> {
+    const { source, blobs } = await loadFixture();
+    const root = await outDir("briefing-artifact-bundle");
+    const written = await writeArtifact({ source, outDir: root, blobs });
+    return { tar: packArtifactTar({ manifest: written.manifest, files: written.bytes }), manifest: written.manifest };
+  }
+
+  it("verifies a bundle and returns the manifest and every declared file", async () => {
+    const { tar, manifest } = await verifiedBundle();
+    const verified = verifyArtifactBundle(tar);
+    expect(verified.ok).toBe(true);
+    expect(verified.problems).toEqual([]);
+    expect(verified.manifest).toEqual(manifest);
+    expect([...verified.files.keys()].sort()).toEqual(["artifact.css", "assets/scorecard.svg", "document.html"]);
+    for (const file of manifest.files) {
+      expect(sha256Hex(verified.files.get(file.path) as Uint8Array)).toBe(file.sha256);
+    }
+  });
+
+  it("refuses an empty, non-tar or tampered bundle", async () => {
+    expect(verifyArtifactBundle(new Uint8Array(0)).problems.join(" ")).toMatch(/carries no members/);
+    const { tar } = await verifiedBundle();
+    const members = readArtifactTar(tar).map((entry) => ({ ...entry }));
+    const html = members.find((entry) => entry.name === "content/document.html");
+    expect(html).toBeDefined();
+    (html as { body: Uint8Array }).body = new TextEncoder().encode("<article>changed</article>");
+    const verified = verifyArtifactBundle(buildTar(members));
+    expect(verified.ok).toBe(false);
+    expect(verified.problems.join(" ")).toMatch(/sha256 mismatch for document\.html|byte count mismatch for document\.html/);
+  });
+
+  it("refuses a missing content member and an undeclared member", async () => {
+    const { tar } = await verifiedBundle();
+    const members = readArtifactTar(tar);
+    const missing = members.filter((entry) => entry.name !== "content/artifact.css");
+    expect(verifyArtifactBundle(buildTar(missing)).problems.join(" ")).toMatch(/missing content member: content\/artifact\.css/);
+    const undeclared = [...members, { name: "content/secret.txt", body: new TextEncoder().encode("x") }];
+    expect(verifyArtifactBundle(buildTar(undeclared)).problems.join(" ")).toMatch(/undeclared content member/);
+  });
+
+  it("refuses a forged digest and a checksum file that does not match", async () => {
+    const { tar } = await verifiedBundle();
+    const members = readArtifactTar(tar).map((entry) => ({ ...entry }));
+    const manifestEntry = members.find((entry) => entry.name === ARTIFACT_MANIFEST_NAME);
+    expect(manifestEntry).toBeDefined();
+    const forged = JSON.parse(Buffer.from((manifestEntry as { body: Uint8Array }).body).toString("utf8")) as ArtifactManifest;
+    forged.digest = "0".repeat(64);
+    (manifestEntry as { body: Uint8Array }).body = new TextEncoder().encode(`${JSON.stringify(forged, null, 2)}\n`);
+    const forgedProblems = verifyArtifactBundle(buildTar(members)).problems.join(" ");
+    expect(forgedProblems).toMatch(/artifact_id does not match the digest/);
+    expect(forgedProblems).toMatch(/digest does not recompute/);
+
+    const { tar: clean } = await verifiedBundle();
+    const altered = readArtifactTar(clean).map((entry) => ({ ...entry }));
+    const checksums = altered.find((entry) => entry.name === ARTIFACT_CHECKSUMS_NAME);
+    expect(checksums).toBeDefined();
+    (checksums as { body: Uint8Array }).body = new TextEncoder().encode("0".repeat(64) + "  content/document.html\n");
+    expect(verifyArtifactBundle(buildTar(altered)).problems.join(" ")).toMatch(/CHECKSUMS\.sha256 does not match/);
   });
 });
