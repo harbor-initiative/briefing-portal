@@ -212,6 +212,8 @@ imitated.
 Not deployed. The deployment repository carries a release pin, a systemd unit,
 a run script, an environment file (names only) and a staged Caddy block that
 routes `/reader` on the qm vhost to `127.0.0.1:8189`. The service binds loopback,
-reads no secret, opens no database and adds no evidence event. Applying it is
-the host wave's call; until then this document is the contract and the tests are
-the evidence.
+reads no secret, opens no database and adds no evidence event. It has no runtime
+dependency: the reader source is plain TypeScript and Node 26's type stripping
+runs `web/reader/main.ts` from the pinned checkout directly, the same way the
+deployment repository runs its other services. Applying it is the host wave's
+call; until then this document is the contract and the tests are the evidence.

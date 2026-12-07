@@ -51,8 +51,10 @@ pnpm test -- reader          # 17 tests, no qm and no host
 pnpm reader:serve            # needs READER_QM_ORIGIN and READER_TENANT_ID
 ```
 
-The deployment runs it from the pinned checkout with the unit in the deploy
-repository, not from a developer machine.
+The reader source is plain TypeScript with no runtime dependency: Node 26's type
+stripping runs it directly (`node web/reader/main.ts`), so the deployment needs
+the pinned checkout and Node 26, not a `pnpm install`. The unit and edge block
+are in `harbor-initiative/helm-platform-deploy` (`services/briefing-reader/`).
 
 ## SSO at the pin, and the gap that stays open
 

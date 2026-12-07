@@ -22,11 +22,11 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { ReaderArtifactError, loadArtifactBundle, type ReaderArtifact } from "./artifact";
-import { findReaderArtifact, listReaderArtifacts, ReaderTenantError, type ReaderArtifactEntry } from "./library";
-import { QmUnavailableError, fetchFileBytes, portalCookie } from "./qm";
-import { contentHeaders, renderArtifact, renderError, renderLibrary } from "./render";
-import { ReaderSessionError, resolveReaderSession, type ReaderSession } from "./session";
+import { ReaderArtifactError, loadArtifactBundle, type ReaderArtifact } from "./artifact.ts";
+import { findReaderArtifact, listReaderArtifacts, ReaderTenantError, type ReaderArtifactEntry } from "./library.ts";
+import { QmUnavailableError, fetchFileBytes, portalCookie } from "./qm.ts";
+import { contentHeaders, renderArtifact, renderError, renderLibrary } from "./render.ts";
+import { ReaderSessionError, resolveReaderSession, type ReaderSession } from "./session.ts";
 
 export interface ReaderConfig {
   /** Path prefix the edge routes here, e.g. `/reader`. No trailing slash. */

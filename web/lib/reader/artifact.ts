@@ -25,7 +25,7 @@ import {
   type BundleVerification,
   verifyArtifactBundle,
   verifyArtifactDir,
-} from "../briefing-artifact";
+} from "../briefing-artifact.ts";
 
 /** A verified artifact held in memory for one request. */
 export interface ReaderArtifact {

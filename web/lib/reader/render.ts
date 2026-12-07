@@ -12,11 +12,11 @@
  * cookies or DOM. That is the same posture qm applies to untrusted file
  * content (`src/api/http.ts:76-77`).
  */
-import type { ArtifactManifest } from "../briefing-artifact";
-import type { ReaderArtifact } from "./artifact";
-import { contentTypeFor, entryFile, isEntryPath } from "./artifact";
-import type { ReaderArtifactEntry } from "./library";
-import type { ReaderSession } from "./session";
+import type { ArtifactManifest } from "../briefing-artifact.ts";
+import type { ReaderArtifact } from "./artifact.ts";
+import { contentTypeFor, entryFile, isEntryPath } from "./artifact.ts";
+import type { ReaderArtifactEntry } from "./library.ts";
+import type { ReaderSession } from "./session.ts";
 
 const MAX_TITLE = 160;
 const MAX_SUMMARY = 400;

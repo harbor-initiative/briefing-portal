@@ -16,8 +16,8 @@
  * table (notes, read state, annotations) must carry `tenant_id` and
  * `scope_id` the same way; see `docs/briefing-reader.md`.
  */
-import { type QmClient, type QmFileItem, artifactIdFromFileName, listArtifactFiles } from "./qm";
-import type { ReaderSession } from "./session";
+import { type QmClient, type QmFileItem, artifactIdFromFileName, listArtifactFiles } from "./qm.ts";
+import type { ReaderSession } from "./session.ts";
 
 /** One artifact the reader may show this session. */
 export interface ReaderArtifactEntry {

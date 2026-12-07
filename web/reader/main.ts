@@ -14,7 +14,7 @@
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { createReaderServer, type ReaderConfig } from "../lib/reader/server";
+import { createReaderServer, type ReaderConfig } from "../lib/reader/server.ts";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 

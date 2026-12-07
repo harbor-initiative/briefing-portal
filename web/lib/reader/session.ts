@@ -21,7 +21,7 @@
  * claim is the authoritative binding; the reader additionally checks the org
  * qm reports, so a session for another org is refused rather than rendered.
  */
-import { type QmClient, type QmViewer, fetchViewer } from "./qm";
+import { type QmClient, type QmViewer, fetchViewer } from "./qm.ts";
 
 /** A resolved, tenant-bound viewer. */
 export interface ReaderSession {
