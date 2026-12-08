@@ -11,6 +11,26 @@ and do not promise upgrade compatibility.
 
 ### Added
 
+- `briefing-reader` v0: `lib/reader/` and `reader/main.ts` are a read-only
+  deployment-owned viewer for the Tier 1 artifact. It reuses qm's portal session
+  (the browser's host-only `portal_session` forwarded to qm `GET /me`), lists the
+  artifact bundles qm shares with that viewer, verifies each bundle with the new
+  `verifyArtifactBundle`, and renders the manifest with the declared entry file
+  framed in an opaque-origin sandbox. Every entry carries the session tenant and
+  the qm scope; a foreign tenant or an unscoped entry is refused. The existing
+  portal deployment, its URLs and its share links do not change, and nothing is
+  deployed. Contract, SSO shape at the qm 0.1.18 pin, and the residual Tier 2
+  gaps: [`docs/briefing-reader.md`](docs/briefing-reader.md).
+
+- `briefing-artifact` export: `lib/briefing-artifact.ts` and
+  `pnpm export:briefing` turn one item and its immutable changeset into a
+  deterministic artifact (manifest, checksum file, `content/` bytes) plus a
+  deterministic `.briefing.tar` bundle. The export runs one `read only`
+  database transaction, verifies every declared digest and byte count, refuses
+  a tampered or undeclared file, and writes an artifact id that a later publish
+  action can chain as a content-free evidence subject. The portal reader, the
+  share links and every URL stay as they are. Layout and the share-link parity
+  gap: [`docs/briefing-artifact.md`](docs/briefing-artifact.md).
 - `items.activity_at`, one stored recency key owned by a `before insert or
   update` trigger, and a fifth Library sort, **Date added**. Date added orders
   by first entry time and uses the source write time to separate the rows of one
