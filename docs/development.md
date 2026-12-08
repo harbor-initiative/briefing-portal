@@ -134,6 +134,7 @@ Run commands from `web/` unless noted.
 | `pnpm seed` | Install or update the twelve built-in patterns |
 | `pnpm seed:demo` | Load synthetic demo content; local storage and an active owner required |
 | `pnpm mint-link <email>` | One-time sign-in link for an existing active user |
+| `pnpm export:briefing --slug <slug>` | Export one item and changeset as a deterministic, checksum-verified briefing artifact; see [briefing artifact](briefing-artifact.md) |
 | `pnpm typecheck` | TypeScript, no emit |
 | `pnpm lint` | ESLint |
 | `pnpm test` | Unit and contract tests; no database or browser |

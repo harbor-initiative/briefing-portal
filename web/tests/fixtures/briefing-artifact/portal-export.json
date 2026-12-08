@@ -1,0 +1,60 @@
+{
+  "item": {
+    "slug": "control-readiness-sample",
+    "title": "Control readiness sample: synthetic vendor review",
+    "summary": "A synthetic review sample used to prove the briefing artifact export. Not customer material.",
+    "type": "report",
+    "category": "Compliance",
+    "tags": [
+      "synthetic",
+      "readiness",
+      "fixture",
+      "controls"
+    ],
+    "theme": "ink",
+    "interactive": false,
+    "status": "published",
+    "contentKind": "semantic",
+    "schemaVersion": 1,
+    "entryPath": "document.html",
+    "publishedAt": "2026-12-07T14:03:11.000Z",
+    "createdAt": "2026-12-07T13:52:40.000Z"
+  },
+  "changeset": {
+    "id": "9f2c1d4e-6a7b-4c8d-9e0f-1a2b3c4d5e6f",
+    "createdAt": "2026-12-07T13:59:05.000Z",
+    "provenance": {
+      "runId": "run-fixture-0001",
+      "model": "fixture-model",
+      "promptHash": "0000000000000000000000000000000000000000000000000000000000000000",
+      "patternSlug": "compliance-readiness",
+      "patternVersion": 1
+    },
+    "files": [
+      {
+        "path": "document.html",
+        "blob_key": "changesets/9f2c/document.html",
+        "sha256": "4df7157507527de840733a11ec24e754480516d72a61dd5ce94333a8d6af44ee",
+        "bytes": 2063,
+        "contentType": "text/html; charset=utf-8",
+        "change": "added"
+      },
+      {
+        "path": "artifact.css",
+        "blob_key": "changesets/9f2c/artifact.css",
+        "sha256": "78f2ffce4b9c23518f7835507d0eda702b8f1366fe54ae3cf7c082ef0aff696d",
+        "bytes": 325,
+        "contentType": "text/css; charset=utf-8",
+        "change": "added"
+      },
+      {
+        "path": "assets/scorecard.svg",
+        "blob_key": "changesets/9f2c/assets/scorecard.svg",
+        "sha256": "c48934d3eabc9df0cfa4fcea00855262a1f72c654f0c09c5cd7db15f0485200e",
+        "bytes": 479,
+        "contentType": "image/svg+xml",
+        "change": "added"
+      }
+    ]
+  }
+}
