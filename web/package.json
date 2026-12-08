@@ -71,7 +71,7 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@types/qrcode": "^1.5.6",
@@ -79,7 +79,7 @@
     "@types/react-dom": "19.3.0",
     "@types/sanitize-html": "2.16.2",
     "eslint": "9.39.1",
-    "eslint-config-next": "16.4.6",
+    "eslint-config-next": "16.5.0",
     "pdfjs-dist": "6.5.438",
     "tsx": "4.23.15",
     "typescript": "6.0.3",
