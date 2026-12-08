@@ -17,7 +17,7 @@
 import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import type {
   AuthenticationResponseJSON,
-  AuthenticatorTransportFuture,
+  AuthenticatorTransport,
   RegistrationResponseJSON,
 } from "@simplewebauthn/server";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -144,7 +144,7 @@ function registrationResponse(challenge: string, authenticator: SoftwareAuthenti
     response: {
       clientDataJSON: b64url(clientDataJSON),
       attestationObject: b64url(attestationObject),
-      transports: ["internal"] as AuthenticatorTransportFuture[],
+      transports: ["internal"] as AuthenticatorTransport[],
     },
   };
 }

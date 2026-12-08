@@ -4,7 +4,7 @@ import {
   generateRegistrationOptions,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
-  type AuthenticatorTransportFuture,
+  type AuthenticatorTransport,
 } from "@simplewebauthn/server";
 import { authQuery } from "@/lib/db";
 import { appOrigin } from "@/lib/env";
@@ -136,7 +136,7 @@ export async function passkeyRegistrationOptions(
       // v13 takes the stored base64url string; the server adds `type` itself.
       id: row.credential_id,
       ...(row.transports?.length
-        ? { transports: transports(row.transports) as AuthenticatorTransportFuture[] }
+        ? { transports: transports(row.transports) as AuthenticatorTransport[] }
         : {}),
     })),
     authenticatorSelection: {
@@ -238,7 +238,7 @@ export async function verifyPasskeyAuthentication(
     id: credential.credential_id,
     publicKey: new Uint8Array(credential.public_key),
     counter: Number(credential.counter),
-    transports: transports(credential.transports) as AuthenticatorTransportFuture[],
+    transports: transports(credential.transports) as AuthenticatorTransport[],
   };
   const verified = await verifyAuthenticationResponse({
     response,
