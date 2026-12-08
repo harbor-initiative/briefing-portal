@@ -50,6 +50,9 @@ Use this path if you have decided to run an instance.
    migrations, and Docker.
 7. [Demo](demo.md) — the live read-only hosted demo, local synthetic demo mode,
    and why neither is a normal production instance.
+8. [Hosted briefing reader (v0)](briefing-reader.md) — the read-only viewer for
+   the Tier 1 artifact, its qm session gate, tenant scoping, and its residual
+   Tier 2 gaps. Product code only; not deployed.
 
 A normal production instance needs PostgreSQL 17, a verified Resend sending
 domain, two distinct HTTPS origins, and storage. The isolated hosted demo is
@@ -73,6 +76,11 @@ Use this path if you are connecting an agent, a script, or an MCP client.
    behind every reader load.
 6. [Getting started](getting-started.md) — a local instance to call.
 7. [Security](security.md) — key storage, scope boundaries, and rate limits.
+8. [Briefing artifact export](briefing-artifact.md) — export an item and its
+   changeset as one deterministic, checksum-verified artifact for a platform
+   scope, and the share-link parity gap that export does not close.
+9. [Hosted briefing reader (v0)](briefing-reader.md) — read one verified
+   artifact behind qm's session, scoped to one tenant.
 
 An agent needs an owner-created key. The agent-key gate is closed by default and
 requires both the deploy-time flag and the owner's decision. A key can read its
@@ -119,6 +127,7 @@ Use this path if you are a coding agent changing the code or documentation.
 | [Troubleshooting](troubleshooting.md) | Setup, email, storage, content-origin, migration, and Docker failures |
 | [Contributing](contributing.md) | Local workflow, coding standards, tests, and review |
 | [Repository sync](repo-sync.md) | Public pull request, tag, and downstream private `master` sync |
+| [Briefing artifact export](briefing-artifact.md) | Deterministic item-plus-changeset artifact, manifest and checksums, bundle archive, publish handoff, share-link parity gap |
 | [Development](development.md) | Repository layout, commands, test matrix, and content contract |
 | [Operations](operations.md) | Health, cron, Git projection, storage, backup expectations, and rollback |
 | [Upgrade](upgrade.md) | Versioning, migrations, backups, and rollback |
