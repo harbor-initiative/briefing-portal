@@ -271,9 +271,8 @@ order and details are in [deployment-vercel.md](deployment-vercel.md).
    restore expectations.
 
 Constraints: Vercel Functions cap bodies at 4.5 MB, below the app's own limits.
-The committed crons in `web/vercel.json` are hourly and every 15 minutes, so
-they require a plan with sub-daily cron. Do not add the same schedules with a
-CLI. A public-demo deployment follows the `PUBLIC_DEMO` path above and stays on
+The committed cron in `web/vercel.json` is a once-daily cleanup. Do not add
+another schedule with a CLI. A public-demo deployment follows the `PUBLIC_DEMO` path above and stays on
 a dedicated database and Blob store; it is not a normal production instance.
 
 For the Compose path, start at [self-hosting.md](self-hosting.md). It runs
