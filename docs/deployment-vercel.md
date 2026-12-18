@@ -13,9 +13,10 @@ before you start.
 ## Before you begin
 
 - **Vercel plan:** the committed [`web/vercel.json`](../web/vercel.json)
-  schedules cleanup hourly and `/healthz` every 15 minutes. Vercel's Hobby plan
-  allows only daily cron runs, so those schedules require a plan that supports
-  sub-daily cron jobs. Confirm the current limit for the plan you buy.
+  schedules a daily cleanup (`0 4 * * *`) and does not schedule `/healthz`.
+  Vercel's Hobby plan allows only daily cron runs; adding sub-daily digest or
+  Git entries needs a plan that supports sub-daily cron jobs. Confirm the
+  current limit for the plan you buy.
 - **Neon project:** a database you own, with both its pooled and direct
   connection strings available. Use the direct (unpooled) connection for
   migrations and the pooled connection for the app.
@@ -263,8 +264,13 @@ jobs. The committed entries are:
 
 | Route | Schedule | Purpose |
 |---|---|---|
-| `/api/cron/cleanup` | `0 * * * *` | Expired sessions, verification tokens, and share links |
-| `/healthz` | `*/15 * * * *` | Public database-backed health probe |
+| `/api/cron/cleanup` | `0 4 * * *` | Expired sessions, verification tokens, and share links |
+
+`/healthz` is a database-backed liveness probe and is **not scheduled**. On a
+Neon Free project every scheduled query wakes compute for 5 minutes, so a
+15-minute probe alone spent about 61 of the 100 CU-hour monthly allowance
+(2026-12-18). Call it on demand, or from a monitor only if you accept the
+compute cost.
 
 Do not add the same schedules with a CLI command; that duplicates them. Edit
 `vercel.json` and redeploy.
