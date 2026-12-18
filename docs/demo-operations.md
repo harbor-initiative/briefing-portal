@@ -412,8 +412,8 @@ or lose the reader.
 
 What the repository proves:
 
-- `web/vercel.json` schedules `/healthz` every 15 minutes and
-  `/api/cron/cleanup` hourly;
+- `web/vercel.json` schedules `/api/cron/cleanup` daily and does not schedule
+  `/healthz`;
 - `/healthz` performs a database-backed check and returns only
   `{"ok":true|false}`;
 - cleanup returns `404` without the bearer secret and logs `cleanup failed` on
@@ -432,7 +432,7 @@ for the release; do not claim them because this document exists.
 |---|---|---|---|
 | App 5xx and function errors | Vercel project observability / logs | Alert on sustained 5xx or error rate above the demo baseline | `<demo-release-owner>` |
 | Health probe | External uptime monitor | GET `https://<demo-app-host>/healthz` every 5 minutes; alert on non-200 or body not `{"ok":true}` | `<demo-on-call>` |
-| Cron execution | Vercel cron monitoring / logs | Alert when the hourly cleanup or 15-minute health invocation fails or stops | `<demo-on-call>` |
+| Cron execution | Vercel cron monitoring / logs | Alert when the daily cleanup invocation fails or stops | `<demo-on-call>` |
 | Demo reader failures | Vercel logs | Search `public demo reader lookup failed` and `healthcheck failed`; investigate marker changes separately by behavioral check | `<demo-on-call>` |
 | Cleanup failures | Vercel logs | Search `cleanup failed`; a failing cleanup does not take the read pages down but is still an incident | `<demo-on-call>` |
 | Content origin | Vercel logs plus a browser check | Open an Original view after each deploy; content-host app paths must stay `404` | `<demo-release-owner>` |

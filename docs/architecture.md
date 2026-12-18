@@ -47,7 +47,7 @@ Background work is limited to scheduled cleanup and Git projection.
 | Authentication | Auth.js v5 with PostgreSQL adapter and database sessions | Magic-link or passkey sign-in; server-revocable sessions |
 | Storage | `local` filesystem or private `vercel-blob` | One storage interface, no public bucket |
 | Email | Resend | Magic links; optional digest |
-| Scheduled work | Vercel Cron or the compose `cron` sidecar | Cleanup, health probe and optional digest/Git projection |
+| Scheduled work | Vercel Cron or the compose `cron` sidecar | Daily cleanup, optional digest/Git projection; health probe on demand |
 | Agent API | REST under `/api/v1`, described by OpenAPI | Idempotent, scoped writes; thin MCP wrapper |
 | Content isolation | Separate cookieless origin plus short-lived capability tokens | Agent HTML never shares the app session |
 
